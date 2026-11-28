@@ -25,33 +25,36 @@ const faculty = [
 
 export const managementConfig = {
   students: {
-    title: "Students",
-    description: "Manage student records and batch assignments.",
-    fields: [
-      { name: "name", label: "Student Name", required: true },
-      { name: "email", label: "Email", type: "email", required: true },
-      { name: "phone", label: "Phone Number", required: true },
-      { name: "batch", label: "Batch", type: "select", options: batches },
-    ],
-    columns: ["name", "email", "phone", "batch"],
-    initialData: [
-      {
-        id: 1,
-        name: "Student 1",
-        email: "student1@example.com",
-        phone: "9876543210",
-        batch: "JEE Batch 1",
-      },
-      {
-        id: 2,
-        name: "Student 2",
-        email: "student2@example.com",
-        phone: "9876543211",
-        batch: "NEET Batch 1",
-      },
-    ],
-  },
+  title: "Students",
+  description: "Manage student records and batch assignments.",
 
+  fields: [
+    { name: "name", label: "Student Name", required: true },
+    { name: "email", label: "Email", type: "email", required: true },
+    {
+      name: "phone",
+      label: "Phone Number",
+      type: "tel",
+      required: true,
+    },
+    { name: "username", label: "Username", required: true },
+    {
+      name: "password",
+      label: "Password",
+      type: "password",
+      required: true,
+    },
+    {
+      name: "batchId",
+      label: "Batch",
+      type: "batchSelect",
+      required: true,
+    },
+  ],
+
+  columns: ["name", "email", "phone", "username", "batch"],
+  initialData: [],
+},
   batches: {
     title: "Batches",
     description: "Manage academy batches and their subject groups.",

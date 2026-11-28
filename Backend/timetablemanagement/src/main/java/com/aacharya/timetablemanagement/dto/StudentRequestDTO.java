@@ -12,6 +12,9 @@ public class StudentRequestDTO {
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email address")
     private String email;
+    @Pattern(regexp = "^[a-z]+\\.[a-z]+[0-9]{0,2}@aacharyaacademy\\.in$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
+            message = "Email must look like name.surname@aacharyaacademy.in")
 
     @NotBlank(message = "Phone number is required")
     @Pattern(regexp = "^[0-9]{10}$",

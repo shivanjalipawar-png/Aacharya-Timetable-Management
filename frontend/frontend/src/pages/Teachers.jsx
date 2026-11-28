@@ -1,4 +1,6 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import { apiRequest } from "../utils/api";
 
 import {
   Search,
@@ -34,9 +36,112 @@ function Teachers() {
   // ==========================================
 
   const [selectedFaculty, setSelectedFaculty] = useState(null);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("All");
+
   const [showModal, setShowModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+
+  const [editingFaculty, setEditingFaculty] = useState(null);
+
+  const [teachers, setTeachers] = useState([]);
+  const [batches, setBatches] = useState([]);
+
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [batchLoading, setBatchLoading] = useState(true);
+
+  // ==========================================
+  // NEW FACULTY FORM
+  // ==========================================
+
+  const emptyFaculty = {
+    name: "",
+    email: "",
+    phone: "",
+    qualification: "",
+    subject: "",
+    batchId: "",
+    status: "Available",
+    freeSlot: "",
+  };
+
+  const [newFaculty, setNewFaculty] = useState(emptyFaculty);
+
+  // ==========================================
+  // FORMAT BACKEND TEACHER RESPONSE
+  // ==========================================
+
+  const formatTeachers = (response) => {
+    if (!Array.isArray(response)) {
+      throw new Error("Invalid response received from server.");
+    }
+
+    return response.map((teacher) => ({
+      id: String(teacher.teacherId),
+      name: teacher.teacherName,
+      subject: teacher.specialization,
+      batches: teacher.batchName ? [teacher.batchName] : [],
+      batchId: teacher.batchId,
+      email: teacher.email,
+      phone: teacher.phone,
+      qualification: teacher.qualification,
+      status: teacher.status || "Not Set",
+      freeSlot: teacher.freeSlot || "Not Assigned",
+    }));
+  };
+
+  // ==========================================
+  // FETCH TEACHERS FROM BACKEND
+  // ==========================================
+
+  useEffect(() => {
+    const fetchTeachers = async () => {
+      try {
+        setLoading(true);
+        setMessage("");
+
+        const response = await apiRequest("/teachers");
+
+        setTeachers(formatTeachers(response));
+      } catch (error) {
+        console.error("Error fetching teachers:", error);
+        setMessage(error.message || "Failed to load faculty records.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTeachers();
+  }, []);
+
+  // ==========================================
+  // FETCH BATCHES FROM BACKEND
+  // ==========================================
+
+  useEffect(() => {
+    const fetchBatches = async () => {
+      try {
+        setBatchLoading(true);
+
+        const response = await apiRequest("/batches");
+
+        if (!Array.isArray(response)) {
+          throw new Error("Invalid batch response from server.");
+        }
+
+        setBatches(response);
+      } catch (error) {
+        console.error("Error fetching batches:", error);
+        setMessage(error.message || "Failed to load batches.");
+      } finally {
+        setBatchLoading(false);
+      }
+    };
+
+    fetchBatches();
+  }, []);
 
   // ==========================================
   // DAYS AND TIME SLOTS
@@ -59,93 +164,6 @@ function Teachers() {
     "12:00 PM - 01:00 PM",
     "02:00 PM - 03:00 PM",
     "03:00 PM - 04:00 PM",
-  ];
-
-  // ==========================================
-  // TEMPORARY FACULTY DATA
-  // ==========================================
-
-  const [teachers, setTeachers] = useState([
-    {
-      id: "FAC001",
-      name: "Faculty 1",
-      subject: "Physics",
-      batches: ["JEE Batch 1", "JEE Batch 2", "CET Batch 1"],
-      status: "Available",
-      freeSlot: "11:00 AM - 12:00 PM",
-    },
-
-    {
-      id: "FAC002",
-      name: "Faculty 2",
-      subject: "Chemistry",
-      batches: ["JEE Batch 1", "NEET Batch 1"],
-      status: "In Class",
-      freeSlot: "02:00 PM - 03:00 PM",
-    },
-
-    {
-      id: "FAC003",
-      name: "Faculty 3",
-      subject: "Mathematics",
-      batches: ["JEE Batch 2", "CET Batch 1", "10th CBSE"],
-      status: "Available",
-      freeSlot: "01:00 PM - 02:00 PM",
-    },
-
-    {
-      id: "FAC004",
-      name: "Faculty 4",
-      subject: "Biology",
-      batches: ["NEET Batch 1", "NEET Batch 2", "10th SSC"],
-      status: "In Class",
-      freeSlot: "03:00 PM - 04:00 PM",
-    },
-
-    {
-      id: "FAC005",
-      name: "Faculty 5",
-      subject: "Physics",
-      batches: ["NEET Batch 2", "CET Batch 2"],
-      status: "Available",
-      freeSlot: "04:00 PM - 05:00 PM",
-    },
-
-    {
-      id: "FAC006",
-      name: "Faculty 6",
-      subject: "Chemistry",
-      batches: ["CET Batch 1", "CET Batch 2", "10th CBSE"],
-      status: "On Leave",
-      freeSlot: "Not Available",
-    },
-  ]);
-
-  // ==========================================
-  // NEW FACULTY FORM
-  // ==========================================
-
-  const [newFaculty, setNewFaculty] = useState({
-    name: "",
-    subject: "Physics",
-    batches: [],
-    status: "Available",
-    freeSlot: "",
-  });
-
-  // ==========================================
-  // BATCH OPTIONS
-  // ==========================================
-
-  const batchOptions = [
-    "JEE Batch 1",
-    "JEE Batch 2",
-    "NEET Batch 1",
-    "NEET Batch 2",
-    "CET Batch 1",
-    "CET Batch 2",
-    "10th CBSE",
-    "10th SSC",
   ];
 
   // ==========================================
@@ -202,13 +220,27 @@ function Teachers() {
   };
 
   // ==========================================
+  // DYNAMIC SUBJECT OPTIONS
+  // ==========================================
+
+  const subjectOptions = [
+    ...new Set(
+      teachers.map((teacher) => teacher.subject).filter(Boolean)
+    ),
+  ].sort();
+
+  // ==========================================
   // FILTER FACULTY
   // ==========================================
 
   const filteredTeachers = teachers.filter((teacher) => {
     const matchesSearch =
-      teacher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      teacher.id.toLowerCase().includes(searchTerm.toLowerCase());
+      (teacher.name || "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      (teacher.id || "")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
 
     const matchesSubject =
       subjectFilter === "All" ||
@@ -218,56 +250,166 @@ function Teachers() {
   });
 
   // ==========================================
-  // BATCH CHECKBOX HANDLING
-  // ==========================================
-
-  const handleBatchChange = (batch) => {
-    setNewFaculty((previous) => {
-      const alreadySelected = previous.batches.includes(batch);
-
-      return {
-        ...previous,
-
-        batches: alreadySelected
-          ? previous.batches.filter((item) => item !== batch)
-          : [...previous.batches, batch],
-      };
-    });
-  };
-
-  // ==========================================
   // ADD FACULTY
   // ==========================================
 
-  const handleAddFaculty = (event) => {
+  const handleAddFaculty = async (event) => {
     event.preventDefault();
 
-    if (!newFaculty.name.trim()) {
-      return;
+    try {
+      setMessage("");
+
+      if (
+        !newFaculty.name.trim() ||
+        !newFaculty.email.trim() ||
+        !newFaculty.phone.trim() ||
+        !newFaculty.qualification.trim() ||
+        !newFaculty.subject.trim() ||
+        !newFaculty.batchId
+      ) {
+        setMessage("Please fill in all required fields.");
+        return;
+      }
+
+      const teacherData = {
+        teacherName: newFaculty.name.trim(),
+        email: newFaculty.email.trim(),
+        phone: newFaculty.phone.trim(),
+        qualification: newFaculty.qualification.trim(),
+        specialization: newFaculty.subject.trim(),
+        batchId: Number(newFaculty.batchId),
+        status: newFaculty.status,
+        freeSlot: newFaculty.freeSlot.trim(),
+      };
+
+      await apiRequest("/teachers", {
+        method: "POST",
+        body: JSON.stringify(teacherData),
+      });
+
+      const response = await apiRequest("/teachers");
+
+      setTeachers(formatTeachers(response));
+
+      setNewFaculty(emptyFaculty);
+      setShowModal(false);
+    } catch (error) {
+      console.error("Error adding faculty:", error);
+      setMessage(error.message || "Failed to add faculty.");
     }
+  };
 
-    const faculty = {
-      ...newFaculty,
+  // ==========================================
+  // OPEN EDIT FACULTY MODAL
+  // ==========================================
 
-      id: `FAC${String(teachers.length + 1).padStart(3, "0")}`,
+  const openEditModal = (teacher) => {
+    setMessage("");
 
+    setEditingFaculty({
+      id: teacher.id,
+      name: teacher.name || "",
+      email: teacher.email || "",
+      phone: teacher.phone || "",
+      qualification: teacher.qualification || "",
+      subject: teacher.subject || "",
+      batchId: String(teacher.batchId || ""),
+      status:
+        teacher.status === "Not Set"
+          ? "Available"
+          : teacher.status || "Available",
       freeSlot:
-        newFaculty.status === "On Leave"
-          ? "Not Available"
-          : newFaculty.freeSlot || "Not Assigned",
-    };
-
-    setTeachers((previous) => [...previous, faculty]);
-
-    setNewFaculty({
-      name: "",
-      subject: "Physics",
-      batches: [],
-      status: "Available",
-      freeSlot: "",
+        teacher.freeSlot === "Not Assigned"
+          ? ""
+          : teacher.freeSlot || "",
     });
 
-    setShowModal(false);
+    setShowEditModal(true);
+  };
+
+  // ==========================================
+  // EDIT FACULTY
+  // ==========================================
+
+  const handleEditFaculty = async (event) => {
+    event.preventDefault();
+
+    if (!editingFaculty) return;
+
+    try {
+      setMessage("");
+
+      if (
+        !editingFaculty.name.trim() ||
+        !editingFaculty.email.trim() ||
+        !editingFaculty.phone.trim() ||
+        !editingFaculty.qualification.trim() ||
+        !editingFaculty.subject.trim() ||
+        !editingFaculty.batchId
+      ) {
+        setMessage("Please fill in all required fields.");
+        return;
+      }
+
+      const teacherData = {
+        teacherName: editingFaculty.name.trim(),
+        email: editingFaculty.email.trim(),
+        phone: editingFaculty.phone.trim(),
+        qualification: editingFaculty.qualification.trim(),
+        specialization: editingFaculty.subject.trim(),
+        batchId: Number(editingFaculty.batchId),
+        status: editingFaculty.status,
+        freeSlot:
+          editingFaculty.status === "On Leave"
+            ? ""
+            : editingFaculty.freeSlot.trim(),
+      };
+
+      await apiRequest(`/teachers/${editingFaculty.id}`, {
+        method: "PUT",
+        body: JSON.stringify(teacherData),
+      });
+
+      const response = await apiRequest("/teachers");
+
+      setTeachers(formatTeachers(response));
+
+      setShowEditModal(false);
+      setEditingFaculty(null);
+    } catch (error) {
+      console.error("Error updating faculty:", error);
+      setMessage(error.message || "Failed to update faculty.");
+    }
+  };
+
+  // ==========================================
+  // DELETE FACULTY
+  // ==========================================
+
+  const handleDeleteFaculty = async (teacher) => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete ${teacher.name}?`
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      setMessage("");
+
+      await apiRequest(`/teachers/${teacher.id}`, {
+        method: "DELETE",
+      });
+
+      const response = await apiRequest("/teachers");
+
+      setTeachers(formatTeachers(response));
+
+      // SUCCESS MESSAGE
+      setMessage(`${teacher.name} deleted successfully.`);
+    } catch (error) {
+      console.error("Error deleting faculty:", error);
+      setMessage(error.message || "Failed to delete faculty.");
+    }
   };
 
   // ==========================================
@@ -277,37 +419,49 @@ function Teachers() {
   return (
     <>
       <main className="teachers-main">
-
-        {/* ==================================
-            HEADER
-        ================================== */}
+        {/* HEADER */}
 
         <div className="teachers-header">
           <div>
             <h1>Faculty Management</h1>
 
             <p>
-              Manage faculty assignments, subjects and
-              doubt-session availability.
+              Manage faculty assignments, subjects and doubt-session
+              availability.
             </p>
           </div>
 
           <button
             type="button"
             className="add-teacher-btn"
-            onClick={() => setShowModal(true)}
+            onClick={() => {
+              setMessage("");
+              setNewFaculty(emptyFaculty);
+              setShowModal(true);
+            }}
           >
             <Plus size={18} />
             Add Faculty
           </button>
         </div>
 
-        {/* ==================================
-            SUMMARY CARDS
-        ================================== */}
+        {/* LOADING AND ERROR / SUCCESS MESSAGES */}
+
+        {loading && (
+          <div className="no-teachers">
+            Loading faculty records...
+          </div>
+        )}
+
+        {message && (
+          <div className="no-teachers">
+            {message}
+          </div>
+        )}
+
+        {/* SUMMARY CARDS */}
 
         <div className="teacher-summary">
-
           <div className="teacher-summary-card">
             <Users size={22} />
 
@@ -322,7 +476,7 @@ function Teachers() {
 
             <div>
               <span>Subjects</span>
-              <strong>4</strong>
+              <strong>{subjectOptions.length}</strong>
             </div>
           </div>
 
@@ -341,15 +495,11 @@ function Teachers() {
               </strong>
             </div>
           </div>
-
         </div>
 
-        {/* ==================================
-            SEARCH AND FILTER
-        ================================== */}
+        {/* SEARCH AND FILTER */}
 
         <div className="teacher-controls">
-
           <div className="teacher-search">
             <Search size={18} />
 
@@ -369,37 +519,20 @@ function Teachers() {
               setSubjectFilter(event.target.value)
             }
           >
-            <option value="All">
-              All Subjects
-            </option>
+            <option value="All">All Subjects</option>
 
-            <option value="Physics">
-              Physics
-            </option>
-
-            <option value="Chemistry">
-              Chemistry
-            </option>
-
-            <option value="Mathematics">
-              Mathematics
-            </option>
-
-            <option value="Biology">
-              Biology
-            </option>
+            {subjectOptions.map((subject) => (
+              <option key={subject} value={subject}>
+                {subject}
+              </option>
+            ))}
           </select>
-
         </div>
 
-        {/* ==================================
-            FACULTY TABLE
-        ================================== */}
+        {/* FACULTY TABLE */}
 
         <div className="teacher-table-container">
-
           <table className="teacher-table">
-
             <thead>
               <tr>
                 <th>Faculty</th>
@@ -408,22 +541,21 @@ function Teachers() {
                 <th>Status</th>
                 <th>Doubt Session</th>
                 <th>Schedule</th>
+                <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
-
               {filteredTeachers.map((teacher) => (
                 <tr key={teacher.id}>
-
                   {/* FACULTY */}
 
                   <td>
                     <div className="faculty-name-cell">
-
                       <div className="faculty-avatar">
-                        {teacher.name
+                        {(teacher.name || "")
                           .split(" ")
+                          .filter(Boolean)
                           .map((word) => word[0])
                           .join("")}
                       </div>
@@ -432,7 +564,6 @@ function Teachers() {
                         <strong>{teacher.name}</strong>
                         <span>{teacher.id}</span>
                       </div>
-
                     </div>
                   </td>
 
@@ -448,17 +579,16 @@ function Teachers() {
 
                   <td>
                     <div className="batch-list">
-
-                      {teacher.batches.length > 0 ? (
-                        teacher.batches.map((batch) => (
-                          <span key={batch}>
+                      {teacher.batches &&
+                      teacher.batches.length > 0 ? (
+                        teacher.batches.map((batch, index) => (
+                          <span key={`${teacher.id}-${index}`}>
                             {batch}
                           </span>
                         ))
                       ) : (
                         <span>Not Assigned</span>
                       )}
-
                     </div>
                   </td>
 
@@ -466,7 +596,7 @@ function Teachers() {
 
                   <td>
                     <span
-                      className={`teacher-status ${teacher.status
+                      className={`teacher-status ${(teacher.status || "")
                         .toLowerCase()
                         .replaceAll(" ", "-")}`}
                     >
@@ -489,30 +619,47 @@ function Teachers() {
                     <button
                       type="button"
                       className="availability-btn"
-                      onClick={() =>
-                        setSelectedFaculty(teacher)
-                      }
+                      onClick={() => setSelectedFaculty(teacher)}
                     >
                       <CalendarClock size={16} />
                       Availability
                     </button>
                   </td>
 
+                  {/* ACTIONS */}
+
+                  <td>
+                    <div className="teacher-actions">
+                      <button
+                        type="button"
+                        className="teacher-edit-btn"
+                        onClick={() => openEditModal(teacher)}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="teacher-delete-btn"
+                        onClick={() => handleDeleteFaculty(teacher)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
-
             </tbody>
-
           </table>
 
-          {filteredTeachers.length === 0 && (
-            <div className="no-teachers">
-              No faculty found matching your search.
-            </div>
-          )}
-
+          {!loading &&
+            !message &&
+            filteredTeachers.length === 0 && (
+              <div className="no-teachers">
+                No faculty found matching your search.
+              </div>
+            )}
         </div>
-
       </main>
 
       {/* ======================================
@@ -528,17 +675,12 @@ function Teachers() {
             className="faculty-modal"
             onClick={(event) => event.stopPropagation()}
           >
-
             {/* HEADER */}
 
             <div className="modal-header">
-
               <div>
                 <h2>Add Faculty</h2>
-
-                <p>
-                  Create a new faculty profile.
-                </p>
+                <p>Create a new faculty profile.</p>
               </div>
 
               <button
@@ -548,21 +690,17 @@ function Teachers() {
               >
                 <X size={20} />
               </button>
-
             </div>
 
             {/* FORM */}
 
             <form onSubmit={handleAddFaculty}>
-
-              {/* NAME */}
-
               <div className="form-group">
-                <label>Faculty Name</label>
+                <label>Teacher Name</label>
 
                 <input
                   type="text"
-                  placeholder="Example: Faculty 7"
+                  placeholder="Enter teacher name"
                   value={newFaculty.name}
                   onChange={(event) =>
                     setNewFaculty({
@@ -574,12 +712,63 @@ function Teachers() {
                 />
               </div>
 
-              {/* SUBJECT */}
+              <div className="form-group">
+                <label>Email</label>
+
+                <input
+                  type="email"
+                  placeholder="Enter email"
+                  value={newFaculty.email}
+                  onChange={(event) =>
+                    setNewFaculty({
+                      ...newFaculty,
+                      email: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
 
               <div className="form-group">
-                <label>Subject</label>
+                <label>Phone</label>
 
-                <select
+                <input
+                  type="tel"
+                  placeholder="Enter phone number"
+                  value={newFaculty.phone}
+                  onChange={(event) =>
+                    setNewFaculty({
+                      ...newFaculty,
+                      phone: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Qualification</label>
+
+                <input
+                  type="text"
+                  placeholder="Example: M.Tech"
+                  value={newFaculty.qualification}
+                  onChange={(event) =>
+                    setNewFaculty({
+                      ...newFaculty,
+                      qualification: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Specialization</label>
+
+                <input
+                  type="text"
+                  placeholder="Example: Java"
                   value={newFaculty.subject}
                   onChange={(event) =>
                     setNewFaculty({
@@ -587,42 +776,40 @@ function Teachers() {
                       subject: event.target.value,
                     })
                   }
-                >
-                  <option>Physics</option>
-                  <option>Chemistry</option>
-                  <option>Mathematics</option>
-                  <option>Biology</option>
-                </select>
+                  required
+                />
               </div>
-
-              {/* BATCHES */}
 
               <div className="form-group">
-                <label>Assigned Batches</label>
+                <label>Assigned Batch</label>
 
-                <div className="batch-checkbox-grid">
+                <select
+                  value={newFaculty.batchId}
+                  onChange={(event) =>
+                    setNewFaculty({
+                      ...newFaculty,
+                      batchId: event.target.value,
+                    })
+                  }
+                  required
+                  disabled={batchLoading}
+                >
+                  <option value="">
+                    {batchLoading
+                      ? "Loading batches..."
+                      : "Select Batch"}
+                  </option>
 
-                  {batchOptions.map((batch) => (
-                    <label
-                      className="batch-checkbox"
-                      key={batch}
+                  {batches.map((batch) => (
+                    <option
+                      key={batch.batchId}
+                      value={batch.batchId}
                     >
-                      <input
-                        type="checkbox"
-                        checked={newFaculty.batches.includes(batch)}
-                        onChange={() =>
-                          handleBatchChange(batch)
-                        }
-                      />
-
-                      <span>{batch}</span>
-                    </label>
+                      {batch.batchName}
+                    </option>
                   ))}
-
-                </div>
+                </select>
               </div>
-
-              {/* STATUS */}
 
               <div className="form-group">
                 <label>Status</label>
@@ -642,13 +829,9 @@ function Teachers() {
                 </select>
               </div>
 
-              {/* FREE SLOT */}
-
               {newFaculty.status !== "On Leave" && (
                 <div className="form-group">
-                  <label>
-                    Doubt Session / Free Slot
-                  </label>
+                  <label>Doubt Session / Free Slot</label>
 
                   <input
                     type="text"
@@ -667,7 +850,6 @@ function Teachers() {
               {/* ACTIONS */}
 
               <div className="modal-actions">
-
                 <button
                   type="button"
                   className="cancel-btn"
@@ -682,11 +864,220 @@ function Teachers() {
                 >
                   Add Faculty
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
+      {/* ======================================
+          EDIT FACULTY MODAL
+      ====================================== */}
+
+      {showEditModal && editingFaculty && (
+        <div
+          className="modal-overlay"
+          onClick={() => {
+            setShowEditModal(false);
+            setEditingFaculty(null);
+          }}
+        >
+          <div
+            className="faculty-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* HEADER */}
+
+            <div className="modal-header">
+              <div>
+                <h2>Edit Faculty</h2>
+                <p>Update faculty profile information.</p>
               </div>
 
-            </form>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingFaculty(null);
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
 
+            {/* FORM */}
+
+            <form onSubmit={handleEditFaculty}>
+              <div className="form-group">
+                <label>Teacher Name</label>
+
+                <input
+                  type="text"
+                  value={editingFaculty.name}
+                  onChange={(event) =>
+                    setEditingFaculty({
+                      ...editingFaculty,
+                      name: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Email</label>
+
+                <input
+                  type="email"
+                  value={editingFaculty.email}
+                  onChange={(event) =>
+                    setEditingFaculty({
+                      ...editingFaculty,
+                      email: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Phone</label>
+
+                <input
+                  type="tel"
+                  value={editingFaculty.phone}
+                  onChange={(event) =>
+                    setEditingFaculty({
+                      ...editingFaculty,
+                      phone: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Qualification</label>
+
+                <input
+                  type="text"
+                  value={editingFaculty.qualification}
+                  onChange={(event) =>
+                    setEditingFaculty({
+                      ...editingFaculty,
+                      qualification: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Specialization</label>
+
+                <input
+                  type="text"
+                  value={editingFaculty.subject}
+                  onChange={(event) =>
+                    setEditingFaculty({
+                      ...editingFaculty,
+                      subject: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Assigned Batch</label>
+
+                <select
+                  value={editingFaculty.batchId}
+                  onChange={(event) =>
+                    setEditingFaculty({
+                      ...editingFaculty,
+                      batchId: event.target.value,
+                    })
+                  }
+                  required
+                  disabled={batchLoading}
+                >
+                  <option value="">Select Batch</option>
+
+                  {batches.map((batch) => (
+                    <option
+                      key={batch.batchId}
+                      value={batch.batchId}
+                    >
+                      {batch.batchName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Status</label>
+
+                <select
+                  value={editingFaculty.status}
+                  onChange={(event) =>
+                    setEditingFaculty({
+                      ...editingFaculty,
+                      status: event.target.value,
+                      freeSlot:
+                        event.target.value === "On Leave"
+                          ? ""
+                          : editingFaculty.freeSlot,
+                    })
+                  }
+                >
+                  <option>Available</option>
+                  <option>In Class</option>
+                  <option>On Leave</option>
+                </select>
+              </div>
+
+              {editingFaculty.status !== "On Leave" && (
+                <div className="form-group">
+                  <label>Doubt Session / Free Slot</label>
+
+                  <input
+                    type="text"
+                    placeholder="Example: 11:00 AM - 12:00 PM"
+                    value={editingFaculty.freeSlot}
+                    onChange={(event) =>
+                      setEditingFaculty({
+                        ...editingFaculty,
+                        freeSlot: event.target.value,
+                      })
+                    }
+                  />
+                </div>
+              )}
+
+              {/* ACTIONS */}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  onClick={() => {
+                    setShowEditModal(false);
+                    setEditingFaculty(null);
+                  }}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="save-faculty-btn"
+                >
+                  Update Faculty
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -704,15 +1095,11 @@ function Teachers() {
             className="availability-modal"
             onClick={(event) => event.stopPropagation()}
           >
-
             {/* HEADER */}
 
             <div className="availability-modal-header">
-
               <div>
-                <h2>
-                  Faculty Availability
-                </h2>
+                <h2>Faculty Availability</h2>
 
                 <p>
                   {selectedFaculty.name}
@@ -721,181 +1108,123 @@ function Teachers() {
                 </p>
 
                 <small>
-                  {getFacultyLectureCount(
-                    selectedFaculty.name
-                  )}{" "}
-                  scheduled lecture(s)
+                  {getFacultyLectureCount(selectedFaculty.name)} scheduled
+                  lecture(s)
                 </small>
               </div>
 
               <button
                 type="button"
-                onClick={() =>
-                  setSelectedFaculty(null)
-                }
+                onClick={() => setSelectedFaculty(null)}
               >
                 <X size={20} />
               </button>
-
             </div>
 
             {/* LEGEND */}
 
             <div className="availability-legend">
-
-              <span className="legend-free">
-                Free Slot
-              </span>
-
-              <span className="legend-doubt">
-                Doubt Session
-              </span>
-
-              <span className="legend-busy">
-                Teaching
-              </span>
-
+              <span className="legend-free">Free Slot</span>
+              <span className="legend-doubt">Doubt Session</span>
+              <span className="legend-busy">Teaching</span>
             </div>
 
             {/* WEEKLY AVAILABILITY */}
 
             <div className="availability-days">
+              {getFacultySchedule(selectedFaculty.name).map(
+                (daySchedule) => (
+                  <div
+                    className="availability-day"
+                    key={daySchedule.day}
+                  >
+                    <h3>{daySchedule.day}</h3>
 
-              {getFacultySchedule(
-                selectedFaculty.name
-              ).map((daySchedule) => (
-
-                <div
-                  className="availability-day"
-                  key={daySchedule.day}
-                >
-
-                  <h3>
-                    {daySchedule.day}
-                  </h3>
-
-                  <div className="availability-slots">
-
-                    {daySchedule.slots.map((slot) => {
-
-                      const markedForDoubts =
-                        isDoubtSession(
+                    <div className="availability-slots">
+                      {daySchedule.slots.map((slot) => {
+                        const markedForDoubts = isDoubtSession(
                           selectedFaculty.name,
                           daySchedule.day,
                           slot.time
                         );
 
-                      return (
-                        <div
-                          key={slot.time}
-                          className={
-                            !slot.isFree
-                              ? "availability-slot busy-slot"
-                              : markedForDoubts
-                              ? "availability-slot doubt-slot"
-                              : "availability-slot free-slot"
-                          }
-                        >
+                        return (
+                          <div
+                            key={slot.time}
+                            className={
+                              !slot.isFree
+                                ? "availability-slot busy-slot"
+                                : markedForDoubts
+                                  ? "availability-slot doubt-slot"
+                                  : "availability-slot free-slot"
+                            }
+                          >
+                            {/* TIME */}
 
-                          {/* TIME */}
+                            <strong>{slot.time}</strong>
 
-                          <strong>
-                            {slot.time}
-                          </strong>
+                            {/* TEACHING */}
 
-                          {/* TEACHING */}
+                            {!slot.isFree ? (
+                              <>
+                                <span>{slot.lecture.subject}</span>
+                                <small>{slot.lecture.batch}</small>
+                              </>
+                            ) : markedForDoubts ? (
+                              <>
+                                <span className="doubt-session-label">
+                                  Available for Doubts
+                                </span>
 
-                          {!slot.isFree ? (
-                            <>
-                              <span>
-                                {slot.lecture.subject}
-                              </span>
-
-                              <small>
-                                {slot.lecture.batch}
-                              </small>
-                            </>
-                          ) : markedForDoubts ? (
-
-                            /* DOUBT SESSION */
-
-                            <>
-                              <span className="doubt-session-label">
-                                Available for Doubts
-                              </span>
-
-                              <button
-                                type="button"
-                                className="remove-doubt-btn"
-                                onClick={() => {
-
-                                  const id =
-                                    getDoubtSessionId(
+                                <button
+                                  type="button"
+                                  className="remove-doubt-btn"
+                                  onClick={() => {
+                                    const id = getDoubtSessionId(
                                       selectedFaculty.name,
                                       daySchedule.day,
                                       slot.time
                                     );
 
-                                  if (id) {
-                                    removeDoubtSession(id);
+                                    if (id) {
+                                      removeDoubtSession(id);
+                                    }
+                                  }}
+                                >
+                                  Remove
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <span>Free</span>
+
+                                <button
+                                  type="button"
+                                  className="mark-doubt-btn"
+                                  onClick={() =>
+                                    addDoubtSession({
+                                      faculty: selectedFaculty.name,
+                                      subject: selectedFaculty.subject,
+                                      day: daySchedule.day,
+                                      time: slot.time,
+                                    })
                                   }
-
-                                }}
-                              >
-                                Remove
-                              </button>
-                            </>
-
-                          ) : (
-
-                            /* FREE SLOT */
-
-                            <>
-                              <span>
-                                Free
-                              </span>
-
-                              <button
-                                type="button"
-                                className="mark-doubt-btn"
-                                onClick={() =>
-                                  addDoubtSession({
-                                    faculty:
-                                      selectedFaculty.name,
-
-                                    subject:
-                                      selectedFaculty.subject,
-
-                                    day:
-                                      daySchedule.day,
-
-                                    time:
-                                      slot.time,
-                                  })
-                                }
-                              >
-                                Mark for Doubts
-                              </button>
-                            </>
-
-                          )}
-
-                        </div>
-                      );
-                    })}
-
+                                >
+                                  Mark for Doubts
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-
-                </div>
-
-              ))}
-
+                )
+              )}
             </div>
-
           </div>
         </div>
       )}
-
     </>
   );
 }

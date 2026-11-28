@@ -13,4 +13,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     // Check whether a student email already exists
     boolean existsByEmail(String email);
+
+    long countByBatch_BatchId(Long batchId);
+    boolean existsByBatch_BatchId(Long batchId);
 }

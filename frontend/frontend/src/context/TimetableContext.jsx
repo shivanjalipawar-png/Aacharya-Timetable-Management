@@ -1,46 +1,64 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
+import { apiRequest } from "../utils/api";
+
 
 const TimetableContext = createContext(null);
+const formatTime = (time) => {
+  const [hours, minutes] = time.split(":").map(Number);
+
+  const period = hours >= 12 ? "PM" : "AM";
+  const formattedHours = hours % 12 || 12;
+
+  return `${String(formattedHours).padStart(2, "0")}:${String(minutes).padStart(2, "0")} ${period}`;
+};
 
 export function TimetableProvider({ children }) {
-  const [timetable, setTimetable] = useState([
-    {
-      id: 1,
-      batch: "JEE Batch 1",
-      day: "Monday",
-      time: "08:00 AM - 09:00 AM",
-      subject: "Physics",
-      faculty: "Faculty 1",
-      room: "Room 101",
-    },
-    {
-      id: 2,
-      batch: "JEE Batch 1",
-      day: "Monday",
-      time: "09:00 AM - 10:00 AM",
-      subject: "Chemistry",
-      faculty: "Faculty 2",
-      room: "Room 101",
-    },
-    {
-      id: 3,
-      batch: "JEE Batch 1",
-      day: "Tuesday",
-      time: "08:00 AM - 09:00 AM",
-      subject: "Mathematics",
-      faculty: "Faculty 3",
-      room: "Room 101",
-    },
-    {
-      id: 4,
-      batch: "NEET Batch 1",
-      day: "Monday",
-      time: "08:00 AM - 09:00 AM",
-      subject: "Biology",
-      faculty: "Faculty 4",
-      room: "Room 201",
-    },
-  ]);
+  const [timetable, setTimetable] = useState([]);
+  const [batches, setBatches] = useState([]);
+
+useEffect(() => {
+  const fetchTimetable = async () => {
+    try {
+      const response = await apiRequest("/api/timetables");
+
+      const records = response.content || [];
+
+      const formattedTimetable = records.map((item) => ({
+        id: item.timetableId,
+        batchId: item.batchId,
+        batch: item.batchName,
+        day:
+          item.day.charAt(0) +
+          item.day.slice(1).toLowerCase(),
+        time: `${formatTime(item.startTime)} - ${formatTime(item.endTime)}`,
+        subjectId: item.subjectId,
+        subject: item.subjectName,
+        teacherId: item.teacherId,
+        faculty: item.teacherName,
+        room: item.classroom,
+      }));
+
+      setTimetable(formattedTimetable);
+    } catch (error) {
+      console.error("Error fetching timetable:", error);
+    }
+  };
+
+  fetchTimetable();
+}, []);
+
+useEffect(() => {
+  const fetchBatches = async () => {
+    try {
+      const response = await apiRequest("/batches");
+      setBatches(response);
+    } catch (error) {
+      console.error("Error fetching batches:", error);
+    }
+  };
+
+  fetchBatches();
+}, []);
 
   const addLecture = (lecture) => {
     const newLecture = {
@@ -76,14 +94,15 @@ export function TimetableProvider({ children }) {
   };
 
   return (
-    <TimetableContext.Provider
-      value={{
-        timetable,
-        addLecture,
-        updateLecture,
-        deleteLecture,
-      }}
-    >
+   <TimetableContext.Provider
+  value={{
+    timetable,
+    batches,
+    addLecture,
+    updateLecture,
+    deleteLecture,
+  }}
+>
       {children}
     </TimetableContext.Provider>
   );

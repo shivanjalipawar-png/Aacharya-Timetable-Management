@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Search,
   Plus,
@@ -9,6 +9,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 
+import { apiRequest } from "../utils/api";
 import "../styles/Batches.css";
 
 function Batches() {
@@ -16,83 +17,15 @@ function Batches() {
   const [courseFilter, setCourseFilter] = useState("All");
   const [showModal, setShowModal] = useState(false);
 
-  const [batches, setBatches] = useState([
-    {
-      id: "BAT001",
-      name: "JEE Batch 1",
-      course: "JEE",
-      subjects: ["Physics", "Chemistry", "Mathematics"],
-      students: 40,
-      room: "Room 101",
-    },
-    {
-      id: "BAT002",
-      name: "JEE Batch 2",
-      course: "JEE",
-      subjects: ["Physics", "Chemistry", "Mathematics"],
-      students: 38,
-      room: "Room 102",
-    },
-    {
-      id: "BAT003",
-      name: "NEET Batch 1",
-      course: "NEET",
-      subjects: ["Physics", "Chemistry", "Biology"],
-      students: 42,
-      room: "Room 201",
-    },
-    {
-      id: "BAT004",
-      name: "NEET Batch 2",
-      course: "NEET",
-      subjects: ["Physics", "Chemistry", "Biology"],
-      students: 39,
-      room: "Room 202",
-    },
-    {
-      id: "BAT005",
-      name: "CET Batch 1",
-      course: "CET",
-      subjects: ["Physics", "Chemistry", "Mathematics"],
-      students: 45,
-      room: "Room 103",
-    },
-    {
-      id: "BAT006",
-      name: "CET Batch 2",
-      course: "CET",
-      subjects: ["Physics", "Chemistry", "Mathematics"],
-      students: 41,
-      room: "Room 104",
-    },
-    {
-      id: "BAT007",
-      name: "10th CBSE",
-      course: "10th",
-      subjects: [
-        "Physics",
-        "Chemistry",
-        "Mathematics",
-        "Biology",
-      ],
-      students: 35,
-      room: "Room 301",
-    },
-    {
-      id: "BAT008",
-      name: "10th SSC",
-      course: "10th",
-      subjects: [
-        "Physics",
-        "Chemistry",
-        "Mathematics",
-        "Biology",
-      ],
-      students: 37,
-      room: "Room 302",
-    },
-  ]);
+  // Backend batch data
+  const [batches, setBatches] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
+  // Total student count from backend
+  const [studentCount, setStudentCount] = useState(null);
+
+  // Add batch form state
   const [newBatch, setNewBatch] = useState({
     name: "",
     course: "JEE",
@@ -100,80 +33,100 @@ function Batches() {
     room: "",
   });
 
-  const getSubjects = (course) => {
-    if (course === "NEET") {
-      return ["Physics", "Chemistry", "Biology"];
-    }
+  // Fetch batches and student count when page loads
+  useEffect(() => {
+    const fetchDashboardData = async () => {
 
-    if (course === "10th") {
-      return [
-        "Physics",
-        "Chemistry",
-        "Mathematics",
-        "Biology",
-      ];
-    }
+      // Fetch batches
+      try {
+        const data = await apiRequest("/batches");
+        setBatches(data);
+      } catch (err) {
+        setError(err.message || "Failed to load batches");
+      } finally {
+        setLoading(false);
+      }
 
-    return ["Physics", "Chemistry", "Mathematics"];
-  };
+      // Fetch total student count
+      try {
+        const count = await apiRequest("/api/users/students/count");
+        setStudentCount(count);
+      } catch (err) {
+        console.error("Failed to load student count:", err);
+      }
+    };
 
+    fetchDashboardData();
+  }, []);
+
+  // Get available course names from backend data
+  const availableCourses = [
+    ...new Set(
+      batches
+        .map((batch) => batch.course)
+        .filter((course) => course && course.trim() !== "")
+    ),
+  ];
+
+  // Search and filter batches
   const filteredBatches = batches.filter((batch) => {
+    const batchName = batch.batchName || "";
+    const batchId = String(batch.batchId);
+
     const matchesSearch =
-      batch.name
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      batch.id
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase());
+      batchName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      batchId.includes(searchTerm);
 
     const matchesCourse =
-      courseFilter === "All" ||
-      batch.course === courseFilter;
+      courseFilter === "All" || batch.course === courseFilter;
 
     return matchesSearch && matchesCourse;
   });
 
-  const handleAddBatch = (event) => {
+  // Count batches with a non-empty course
+  const totalCourses = availableCourses.length;
+
+  // Add Batch
+  const handleAddBatch = async (event) => {
     event.preventDefault();
 
-    if (!newBatch.name.trim()) {
-      return;
+    try {
+      const createdBatch = await apiRequest("/batches", {
+        method: "POST",
+        body: JSON.stringify({
+          batchName: newBatch.name,
+          course: newBatch.course,
+        }),
+      });
+
+      // Add newly created batch to displayed list
+      setBatches((previous) => [...previous, createdBatch]);
+
+      // Reset the form
+      setNewBatch({
+        name: "",
+        course: "JEE",
+        students: "",
+        room: "",
+      });
+
+      // Close the modal
+      setShowModal(false);
+
+      alert("Batch created successfully!");
+    } catch (err) {
+      alert(err.message || "Failed to create batch");
     }
-
-    const batch = {
-      id: `BAT${String(batches.length + 1).padStart(3, "0")}`,
-      name: newBatch.name,
-      course: newBatch.course,
-      subjects: getSubjects(newBatch.course),
-      students: Number(newBatch.students) || 0,
-      room: newBatch.room || "Not Assigned",
-    };
-
-    setBatches((previous) => [...previous, batch]);
-
-    setNewBatch({
-      name: "",
-      course: "JEE",
-      students: "",
-      room: "",
-    });
-
-    setShowModal(false);
   };
-
-  const totalStudents = batches.reduce(
-    (total, batch) => total + batch.students,
-    0
-  );
 
   return (
     <>
       <main className="batches-main">
 
+        {/* Page Header */}
         <div className="batches-header">
           <div>
             <h1>Batch Management</h1>
-
             <p>
               Manage academic batches, subjects, students
               and classroom allocation.
@@ -189,6 +142,7 @@ function Batches() {
           </button>
         </div>
 
+        {/* Summary Cards */}
         <div className="batch-summary">
 
           <div className="batch-summary-card">
@@ -204,8 +158,10 @@ function Batches() {
             <Users size={22} />
 
             <div>
-              <span>Total Students</span>
-              <strong>{totalStudents}</strong>
+              <span>Student Count</span>
+              <strong>
+                {studentCount !== null ? studentCount : "—"}
+              </strong>
             </div>
           </div>
 
@@ -213,13 +169,14 @@ function Batches() {
             <BookOpen size={22} />
 
             <div>
-              <span>Core Subjects</span>
-              <strong>4</strong>
+              <span>Course Types</span>
+              <strong>{totalCourses}</strong>
             </div>
           </div>
 
         </div>
 
+        {/* Search and Course Filter */}
         <div className="batch-controls">
 
           <div className="batch-search">
@@ -242,14 +199,17 @@ function Batches() {
             }
           >
             <option value="All">All Courses</option>
-            <option value="JEE">JEE</option>
-            <option value="NEET">NEET</option>
-            <option value="CET">CET</option>
-            <option value="10th">10th</option>
+
+            {availableCourses.map((course) => (
+              <option key={course} value={course}>
+                {course}
+              </option>
+            ))}
           </select>
 
         </div>
 
+        {/* Batch Table */}
         <div className="batch-table-container">
 
           <table className="batch-table">
@@ -258,63 +218,53 @@ function Batches() {
               <tr>
                 <th>Batch</th>
                 <th>Course</th>
-                <th>Subjects</th>
-                <th>Students</th>
-                <th>Classroom</th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredBatches.map((batch) => (
-                <tr key={batch.id}>
 
-                  <td>
-                    <div className="batch-name-cell">
-
-                      <div className="batch-avatar">
-                        {batch.course}
-                      </div>
-
-                      <div>
-                        <strong>{batch.name}</strong>
-                        <span>{batch.id}</span>
-                      </div>
-
-                    </div>
-                  </td>
-
-                  <td>
-                    <span className="course-badge">
-                      {batch.course}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className="subject-list">
-                      {batch.subjects.map((subject) => (
-                        <span key={subject}>
-                          {subject}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-
-                  <td>
-                    <div className="student-count">
-                      <Users size={15} />
-                      {batch.students}
-                    </div>
-                  </td>
-
-                  <td>{batch.room}</td>
-
+              {loading ? (
+                <tr>
+                  <td colSpan="2">Loading batches...</td>
                 </tr>
-              ))}
+              ) : error ? (
+                <tr>
+                  <td colSpan="2">{error}</td>
+                </tr>
+              ) : (
+                filteredBatches.map((batch) => (
+                  <tr key={batch.batchId}>
+
+                    <td>
+                      <div className="batch-name-cell">
+
+                        <div className="batch-avatar">
+                          {batch.course || "Batch"}
+                        </div>
+
+                        <div>
+                          <strong>{batch.batchName}</strong>
+                          <span>{batch.batchId}</span>
+                        </div>
+
+                      </div>
+                    </td>
+
+                    <td>
+                      <span className="course-badge">
+                        {batch.course?.trim() || "Not Assigned"}
+                      </span>
+                    </td>
+
+                  </tr>
+                ))
+              )}
+
             </tbody>
 
           </table>
 
-          {filteredBatches.length === 0 && (
+          {!loading && !error && filteredBatches.length === 0 && (
             <div className="no-batches">
               No batches found matching your search.
             </div>
@@ -324,6 +274,7 @@ function Batches() {
 
       </main>
 
+      {/* Add Batch Modal */}
       {showModal && (
         <div
           className="batch-modal-overlay"
@@ -359,7 +310,7 @@ function Batches() {
 
                 <input
                   type="text"
-                  placeholder="Example: JEE Batch 3"
+                  placeholder="Enter batch name"
                   value={newBatch.name}
                   onChange={(event) =>
                     setNewBatch({
@@ -374,69 +325,14 @@ function Batches() {
               <div className="batch-form-group">
                 <label>Course</label>
 
-                <select
+                <input
+                  type="text"
+                  placeholder="Enter course name"
                   value={newBatch.course}
                   onChange={(event) =>
                     setNewBatch({
                       ...newBatch,
                       course: event.target.value,
-                    })
-                  }
-                >
-                  <option value="JEE">JEE</option>
-                  <option value="NEET">NEET</option>
-                  <option value="CET">CET</option>
-                  <option value="10th">10th</option>
-                </select>
-              </div>
-
-              <div className="auto-subject-box">
-                <span>Subjects</span>
-
-                <div>
-                  {getSubjects(newBatch.course).map(
-                    (subject) => (
-                      <strong key={subject}>
-                        {subject}
-                      </strong>
-                    )
-                  )}
-                </div>
-
-                <small>
-                  Subjects are automatically assigned according
-                  to the selected course.
-                </small>
-              </div>
-
-              <div className="batch-form-group">
-                <label>Number of Students</label>
-
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Example: 40"
-                  value={newBatch.students}
-                  onChange={(event) =>
-                    setNewBatch({
-                      ...newBatch,
-                      students: event.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div className="batch-form-group">
-                <label>Classroom</label>
-
-                <input
-                  type="text"
-                  placeholder="Example: Room 105"
-                  value={newBatch.room}
-                  onChange={(event) =>
-                    setNewBatch({
-                      ...newBatch,
-                      room: event.target.value,
                     })
                   }
                 />

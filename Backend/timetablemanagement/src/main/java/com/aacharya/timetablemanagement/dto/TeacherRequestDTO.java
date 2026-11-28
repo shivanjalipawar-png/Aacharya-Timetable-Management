@@ -4,6 +4,7 @@ package com.aacharya.timetablemanagement.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 public class TeacherRequestDTO {
 
@@ -13,6 +14,9 @@ public class TeacherRequestDTO {
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email")
     private String email;
+    @Pattern(regexp = "^[a-z]+\\.[a-z]+[0-9]{0,2}@aacharyaacademy\\.in$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
+            message = "Email must look like name.surname@aacharyaacademy.in")
 
     @NotBlank(message = "Phone number is required")
     private String phone;

@@ -1,59 +1,139 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
 import {
   Search,
-  Plus,
   BookOpen,
   Users,
   GraduationCap,
-  X,
+  Plus,
 } from "lucide-react";
 
 import "../styles/Subjects.css";
+import { apiRequest } from "../utils/api";
 
 function Subjects() {
+  const [subjects, setSubjects] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // ============================
+  // TEACHER DROPDOWN
+  // ============================
+
+  const [teachers, setTeachers] = useState([]);
+  const [teachersLoading, setTeachersLoading] = useState(true);
+
+  // ============================
+  // ADD SUBJECT MODAL
+  // ============================
+
   const [showModal, setShowModal] = useState(false);
 
-  const [subjects, setSubjects] = useState([
-    {
-      id: "SUB001",
-      name: "Physics",
-      code: "PHY",
-      faculty: ["Faculty 1", "Faculty 5"],
-      courses: ["JEE", "NEET", "CET", "10th"],
-      batches: 8,
-    },
-    {
-      id: "SUB002",
-      name: "Chemistry",
-      code: "CHEM",
-      faculty: ["Faculty 2", "Faculty 6"],
-      courses: ["JEE", "NEET", "CET", "10th"],
-      batches: 8,
-    },
-    {
-      id: "SUB003",
-      name: "Mathematics",
-      code: "MATH",
-      faculty: ["Faculty 3"],
-      courses: ["JEE", "CET", "10th"],
-      batches: 6,
-    },
-    {
-      id: "SUB004",
-      name: "Biology",
-      code: "BIO",
-      faculty: ["Faculty 4"],
-      courses: ["NEET", "10th"],
-      batches: 4,
-    },
-  ]);
-
   const [newSubject, setNewSubject] = useState({
-    name: "",
-    code: "",
+    subjectName: "",
+    subjectCode: "",
+    teacherId: "",
+    credits: "",
   });
+
+  const [saving, setSaving] = useState(false);
+
+  // ============================
+  // FETCH SUBJECTS
+  // ============================
+
+  useEffect(() => {
+    const fetchSubjects = async () => {
+      try {
+        const data = await apiRequest("/subjects");
+        setSubjects(data);
+      } catch (err) {
+        setError(err.message || "Failed to fetch subjects");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSubjects();
+  }, []);
+
+  // ============================
+  // FETCH TEACHERS
+  // ============================
+
+  useEffect(() => {
+    const fetchTeachers = async () => {
+      try {
+        const data = await apiRequest("/teachers");
+        setTeachers(data);
+      } catch (err) {
+        console.error("Failed to fetch teachers:", err);
+      } finally {
+        setTeachersLoading(false);
+      }
+    };
+
+    fetchTeachers();
+  }, []);
+
+  // ============================
+  // HANDLE ADD SUBJECT
+  // ============================
+
+  const handleAddSubject = async (event) => {
+    event.preventDefault();
+
+    if (
+      !newSubject.subjectName.trim() ||
+      !newSubject.subjectCode.trim() ||
+      !newSubject.teacherId ||
+      !newSubject.credits
+    ) {
+      alert("Please fill all fields.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const requestBody = {
+        subjectName: newSubject.subjectName.trim(),
+        subjectCode: newSubject.subjectCode.trim(),
+        teacherId: Number(newSubject.teacherId),
+        credits: Number(newSubject.credits),
+      };
+
+      // POST new subject to backend
+      await apiRequest("/subjects", {
+        method: "POST",
+        body: JSON.stringify(requestBody),
+      });
+
+      // Refresh subjects
+      const updatedSubjects = await apiRequest("/subjects");
+      setSubjects(updatedSubjects);
+
+      // Reset form
+      setNewSubject({
+        subjectName: "",
+        subjectCode: "",
+        teacherId: "",
+        credits: "",
+      });
+
+      // Close modal
+      setShowModal(false);
+
+      alert("Subject added successfully!");
+    } catch (err) {
+      alert(err.message || "Failed to add subject.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // ============================
   // SEARCH FILTER
@@ -63,44 +143,27 @@ function Subjects() {
     const search = searchTerm.toLowerCase();
 
     return (
-      subject.name.toLowerCase().includes(search) ||
-      subject.code.toLowerCase().includes(search) ||
-      subject.id.toLowerCase().includes(search)
+      (subject.subjectName || "").toLowerCase().includes(search) ||
+      (subject.subjectCode || "").toLowerCase().includes(search) ||
+      String(subject.subjectId).includes(search) ||
+      (subject.batchName || "").toLowerCase().includes(search) ||
+      (subject.teacherName || "").toLowerCase().includes(search)
     );
   });
 
   // ============================
-  // ADD SUBJECT
+  // SUMMARY COUNTS
   // ============================
 
-  const handleAddSubject = (event) => {
-    event.preventDefault();
+  const totalBatches = new Set(
+    subjects
+      .map((subject) => subject.batchName)
+      .filter(Boolean)
+  ).size;
 
-    if (
-      !newSubject.name.trim() ||
-      !newSubject.code.trim()
-    ) {
-      return;
-    }
-
-    const subject = {
-      id: `SUB${String(subjects.length + 1).padStart(3, "0")}`,
-      name: newSubject.name.trim(),
-      code: newSubject.code.trim().toUpperCase(),
-      faculty: [],
-      courses: [],
-      batches: 0,
-    };
-
-    setSubjects((previous) => [...previous, subject]);
-
-    setNewSubject({
-      name: "",
-      code: "",
-    });
-
-    setShowModal(false);
-  };
+  const subjectsWithCredits = subjects.filter(
+    (subject) => subject.credits != null
+  ).length;
 
   // ============================
   // PAGE
@@ -113,13 +176,10 @@ function Subjects() {
         {/* PAGE HEADER */}
 
         <div className="subjects-header">
-
           <div>
             <h1>Subject Management</h1>
-
             <p>
-              Manage subjects and view their faculty, course and batch
-              associations.
+              Manage subjects and view their batch and credit details.
             </p>
           </div>
 
@@ -131,7 +191,6 @@ function Subjects() {
             <Plus size={18} />
             Add Subject
           </button>
-
         </div>
 
         {/* SUMMARY CARDS */}
@@ -151,8 +210,8 @@ function Subjects() {
             <GraduationCap size={22} />
 
             <div>
-              <span>Academic Programs</span>
-              <strong>4</strong>
+              <span>Batches Represented</span>
+              <strong>{totalBatches}</strong>
             </div>
           </div>
 
@@ -160,15 +219,8 @@ function Subjects() {
             <Users size={22} />
 
             <div>
-              <span>Assigned Faculty</span>
-
-              <strong>
-                {
-                  new Set(
-                    subjects.flatMap((subject) => subject.faculty)
-                  ).size
-                }
-              </strong>
+              <span>Subjects With Credits</span>
+              <strong>{subjectsWithCredits}</strong>
             </div>
           </div>
 
@@ -177,9 +229,7 @@ function Subjects() {
         {/* SEARCH */}
 
         <div className="subject-controls">
-
           <div className="subject-search">
-
             <Search size={18} />
 
             <input
@@ -190,209 +240,206 @@ function Subjects() {
                 setSearchTerm(event.target.value)
               }
             />
-
           </div>
-
         </div>
 
         {/* SUBJECT TABLE */}
 
         <div className="subject-table-container">
 
-          <table className="subject-table">
+          {loading && (
+            <p>Loading subjects...</p>
+          )}
 
-            <thead>
-              <tr>
-                <th>Subject</th>
-                <th>Code</th>
-                <th>Programs</th>
-                <th>Faculty</th>
-                <th>Batches</th>
-              </tr>
-            </thead>
+          {error && (
+            <div className="no-subjects">
+              {error}
+            </div>
+          )}
 
-            <tbody>
+          {!loading && !error && (
+            <table className="subject-table">
 
-              {filteredSubjects.map((subject) => (
-
-                <tr key={subject.id}>
-
-                  <td>
-
-                    <div className="subject-name-cell">
-
-                      <div className="subject-avatar">
-                        {subject.code.substring(0, 2)}
-                      </div>
-
-                      <div>
-                        <strong>{subject.name}</strong>
-                        <span>{subject.id}</span>
-                      </div>
-
-                    </div>
-
-                  </td>
-
-                  <td>
-                    <span className="subject-code-badge">
-                      {subject.code}
-                    </span>
-                  </td>
-
-                  <td>
-
-                    <div className="subject-course-list">
-
-                      {subject.courses.length > 0 ? (
-                        subject.courses.map((course) => (
-                          <span key={course}>
-                            {course}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="not-assigned">
-                          Not Assigned
-                        </span>
-                      )}
-
-                    </div>
-
-                  </td>
-
-                  <td>
-
-                    <div className="subject-faculty-list">
-
-                      {subject.faculty.length > 0 ? (
-                        subject.faculty.map((faculty) => (
-                          <span key={faculty}>
-                            {faculty}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="not-assigned">
-                          Not Assigned
-                        </span>
-                      )}
-
-                    </div>
-
-                  </td>
-
-                  <td>
-
-                    <div className="subject-batch-count">
-                      <Users size={15} />
-                      {subject.batches}
-                    </div>
-
-                  </td>
-
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>Code</th>
+                  <th>Teacher</th>
+                  <th>Batch</th>
+                  <th>Credits</th>
                 </tr>
+              </thead>
 
-              ))}
+              <tbody>
+                {filteredSubjects.map((subject) => (
+                  <tr key={subject.subjectId}>
 
-            </tbody>
+                    <td>
+                      <div className="subject-name-cell">
 
-          </table>
+                        <div className="subject-avatar">
+                          {(subject.subjectCode || subject.subjectName || "NA")
+                            .substring(0, 2)}
+                        </div>
 
-          {filteredSubjects.length === 0 && (
+                        <div>
+                          <strong>{subject.subjectName}</strong>
+                          <span>ID: {subject.subjectId}</span>
+                        </div>
 
+                      </div>
+                    </td>
+
+                    <td>
+                      <span className="subject-code-badge">
+                        {subject.subjectCode || "N/A"}
+                      </span>
+                    </td>
+
+                    {/* TEACHER NAME */}
+
+                    <td>
+                      {subject.teacherName || "Not Assigned"}
+                    </td>
+
+                    <td>
+                      <div className="subject-course-list">
+                        <span>
+                          {subject.batchName || "Not Assigned"}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td>
+                      {subject.credits ?? "Not Available"}
+                    </td>
+
+                  </tr>
+                ))}
+              </tbody>
+
+            </table>
+          )}
+
+          {!loading && !error && filteredSubjects.length === 0 && (
             <div className="no-subjects">
               No subjects found matching your search.
             </div>
-
           )}
 
         </div>
 
       </main>
 
-      {/* ADD SUBJECT MODAL */}
+      {/* ============================
+          ADD SUBJECT MODAL
+      ============================ */}
 
       {showModal && (
+        <div className="subject-modal-overlay">
 
-        <div
-          className="subject-modal-overlay"
-          onClick={() => setShowModal(false)}
-        >
+          <div className="subject-modal">
 
-          <div
-            className="subject-modal"
-            onClick={(event) => event.stopPropagation()}
-          >
+            {/* MODAL HEADING */}
 
             <div className="subject-modal-header">
-
               <div>
-                <h2>Add Subject</h2>
-
-                <p>
-                  Add a new subject to the academic system.
-                </p>
+                <h2>Add New Subject</h2>
+                <p>Enter the subject details below.</p>
               </div>
-
-              <button
-                type="button"
-                className="subject-modal-close"
-                onClick={() => setShowModal(false)}
-              >
-                <X size={20} />
-              </button>
-
             </div>
+
+            {/* SUBJECT FORM */}
 
             <form onSubmit={handleAddSubject}>
 
-              <div className="subject-form-group">
+              {/* SUBJECT NAME */}
 
+              <div className="subject-form-group">
                 <label>Subject Name</label>
 
                 <input
                   type="text"
-                  placeholder="Example: Computer Science"
-                  value={newSubject.name}
+                  placeholder="Enter subject name"
+                  value={newSubject.subjectName}
                   onChange={(event) =>
                     setNewSubject({
                       ...newSubject,
-                      name: event.target.value,
+                      subjectName: event.target.value,
                     })
                   }
-                  required
                 />
-
               </div>
 
-              <div className="subject-form-group">
+              {/* SUBJECT CODE */}
 
+              <div className="subject-form-group">
                 <label>Subject Code</label>
 
                 <input
                   type="text"
-                  placeholder="Example: CS"
-                  value={newSubject.code}
+                  placeholder="Enter subject code"
+                  value={newSubject.subjectCode}
                   onChange={(event) =>
                     setNewSubject({
                       ...newSubject,
-                      code: event.target.value,
+                      subjectCode: event.target.value,
                     })
                   }
-                  required
                 />
-
               </div>
 
-              <div className="subject-info-box">
+              {/* ASSIGN TEACHER */}
 
-                <BookOpen size={18} />
+              <div className="subject-form-group">
+                <label>Assign Teacher</label>
 
-                <p>
-                  Faculty and batch assignments can be configured after
-                  creating the subject.
-                </p>
+                <select
+                  value={newSubject.teacherId}
+                  onChange={(event) =>
+                    setNewSubject({
+                      ...newSubject,
+                      teacherId: event.target.value,
+                    })
+                  }
+                >
+                  <option value="">
+                    {teachersLoading
+                      ? "Loading teachers..."
+                      : "Select Teacher"}
+                  </option>
 
+                  {teachers.map((teacher) => (
+                    <option
+                      key={teacher.teacherId}
+                      value={teacher.teacherId}
+                    >
+                      {teacher.teacherName}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {/* CREDITS */}
+
+              <div className="subject-form-group">
+                <label>Credits</label>
+
+                <input
+                  type="number"
+                  placeholder="Enter credits"
+                  min="1"
+                  value={newSubject.credits}
+                  onChange={(event) =>
+                    setNewSubject({
+                      ...newSubject,
+                      credits: event.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              {/* MODAL BUTTONS */}
 
               <div className="subject-modal-actions">
 
@@ -400,6 +447,7 @@ function Subjects() {
                   type="button"
                   className="subject-cancel-btn"
                   onClick={() => setShowModal(false)}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
@@ -407,8 +455,9 @@ function Subjects() {
                 <button
                   type="submit"
                   className="save-subject-btn"
+                  disabled={saving || teachersLoading}
                 >
-                  Add Subject
+                  {saving ? "Saving..." : "Add Subject"}
                 </button>
 
               </div>
@@ -418,7 +467,6 @@ function Subjects() {
           </div>
 
         </div>
-
       )}
 
     </>

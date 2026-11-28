@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   CalendarDays,
   Plus,
@@ -20,27 +19,22 @@ function Timetable() {
   // SHARED TIMETABLE DATA
   // ============================
 
-  const {
-    timetable,
-    addLecture,
-    updateLecture,
-    deleteLecture,
-  } = useTimetable();
+  const { timetable, batches, addLecture, updateLecture, deleteLecture } = useTimetable();
 
   // ============================
   // BASIC DATA
   // ============================
 
-  const batches = [
-    "JEE Batch 1",
-    "JEE Batch 2",
-    "NEET Batch 1",
-    "NEET Batch 2",
-    "CET Batch 1",
-    "CET Batch 2",
-    "10th CBSE",
-    "10th SSC",
-  ];
+  // const batches = [
+  //   "JEE Batch 1",
+  //   "JEE Batch 2",
+  //   "NEET Batch 1",
+  //   "NEET Batch 2",
+  //   "CET Batch 1",
+  //   "CET Batch 2",
+  //   "10th CBSE",
+  //   "10th SSC",
+  // ];
 
   const days = [
     "Monday",
@@ -72,8 +66,14 @@ function Timetable() {
   // STATE
   // ============================
 
-  const [selectedBatch, setSelectedBatch] =
-    useState("JEE Batch 1");
+  const [selectedBatchId, setSelectedBatchId] =
+    useState("");
+
+    useEffect(() => {
+  if (batches.length > 0 && !selectedBatchId) {
+    setSelectedBatchId(String(batches[0].batchId));
+  }
+}, [batches, selectedBatchId]);
 
   const [showModal, setShowModal] = useState(false);
 
@@ -115,9 +115,12 @@ function Timetable() {
       "Mathematics",
     ];
   };
+const selectedBatch = batches.find(
+  (batch) => String(batch.batchId) === selectedBatchId
+);
 
-  const subjectsForSelectedBatch =
-    getSubjectsForBatch(selectedBatch);
+const subjectsForSelectedBatch =
+  getSubjectsForBatch(selectedBatch?.batchName || "");
 
   // ============================
   // CLOSE MODAL
@@ -234,13 +237,12 @@ function Timetable() {
     // ============================
     // BATCH CONFLICT
     // ============================
-
-    const batchConflict = otherLectures.some(
-      (lecture) =>
-        lecture.batch === selectedBatch &&
-        lecture.day === lectureForm.day &&
-        lecture.time === lectureForm.time
-    );
+   const batchConflict = otherLectures.some(
+  (lecture) =>
+    lecture.batchId === Number(selectedBatchId) &&
+    lecture.day === lectureForm.day &&
+    lecture.time === lectureForm.time
+);
 
     if (batchConflict) {
       setErrorMessage(
@@ -290,25 +292,27 @@ function Timetable() {
     // UPDATE EXISTING
     // ============================
 
-    if (editingLectureId !== null) {
-      updateLecture(editingLectureId, {
-        batch: selectedBatch,
-        ...lectureForm,
-        room,
-      });
-    }
+     if (editingLectureId !== null) {
+  updateLecture(editingLectureId, {
+    batchId: Number(selectedBatchId),
+    batch: selectedBatch?.batchName,
+    ...lectureForm,
+    room,
+  });
+}
 
     // ============================
     // ADD NEW
     // ============================
 
     else {
-      addLecture({
-        batch: selectedBatch,
-        ...lectureForm,
-        room,
-      });
-    }
+  addLecture({
+    batchId: Number(selectedBatchId),
+    batch: selectedBatch?.batchName,
+    ...lectureForm,
+    room,
+  });
+}
 
     closeModal();
   };
@@ -317,14 +321,14 @@ function Timetable() {
   // FIND LECTURE FOR CELL
   // ============================
 
-  const getLecture = (day, time) => {
-    return timetable.find(
-      (lecture) =>
-        lecture.batch === selectedBatch &&
-        lecture.day === day &&
-        lecture.time === time
-    );
-  };
+   const getLecture = (day, time) => {
+  return timetable.find(
+    (lecture) =>
+      lecture.batchId === Number(selectedBatchId) &&
+      lecture.day === day &&
+      lecture.time === time
+  );
+};
 
   return (
     <>
@@ -340,9 +344,9 @@ function Timetable() {
             <h1>Timetable Management</h1>
 
             <p>
-              Create, edit and manage
-              weekly academic schedules
-              for all batches.
+              Create, Edit and Manage
+              weekly Academic Schedules
+              for all Batches.
             </p>
           </div>
 
@@ -368,17 +372,17 @@ function Timetable() {
             <label>Select Batch</label>
 
             <select
-              value={selectedBatch}
+              value={selectedBatchId}
               onChange={(event) => {
-                setSelectedBatch(event.target.value);
+                setSelectedBatchId(event.target.value);
                 closeModal();
               }}
             >
               {batches.map((batch) => (
-                <option key={batch} value={batch}>
-                  {batch}
-                </option>
-              ))}
+  <option key={batch.batchId} value={batch.batchId}>
+    {batch.batchName}
+  </option>
+))}
             </select>
 
           </div>
@@ -389,7 +393,9 @@ function Timetable() {
 
             <div>
               <span>Viewing timetable for</span>
-              <strong>{selectedBatch}</strong>
+                <strong>
+                {selectedBatch?.batchName || "Select a batch"}
+                </strong>
             </div>
 
           </div>
@@ -554,18 +560,19 @@ function Timetable() {
                     : "Add Lecture"}
                 </h2>
 
-                <p>
-                  {editingLectureId !== null
-                    ? `Update lecture for ${selectedBatch}.`
-                    : `Add a lecture to ${selectedBatch}.`}
+                  <p>
+                 {editingLectureId !== null
+                  ? `Update lecture for ${selectedBatch?.batchName || ""}.`
+                : `Add a lecture to ${selectedBatch?.batchName || ""}.`}
                 </p>
               </div>
 
               <button
-                type="button"
-                className="timetable-modal-close"
-                onClick={closeModal}
-              >
+             type="button"
+             className="add-lecture-btn"
+             onClick={openAddLecture}
+              disabled={!selectedBatch}
+                >
                 <X size={20} />
               </button>
 

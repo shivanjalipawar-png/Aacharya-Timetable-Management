@@ -21,6 +21,8 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    private Boolean activated;   // null on old rows is treated as active
+
     // One teacher login account is linked to one teacher record
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "teacher_id", unique = true)
@@ -99,4 +101,7 @@ public class User {
     public void setStudent(Student student) {
         this.student = student;
     }
+
+    public boolean isActivated() { return activated == null || activated; }
+    public void setActivated(Boolean activated) { this.activated = activated; }
 }

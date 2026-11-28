@@ -12,6 +12,8 @@ public interface  SubjectRepository  extends JpaRepository<Subject,Long> {
     List<Subject> findBySubjectName(String subjectName);
     List<Subject> findBySubjectCode(String subjectCode);
 
+    boolean existsByTeacher_TeacherId(Long teacherId);
+
     @Query("""
     SELECT s
     FROM Subject s

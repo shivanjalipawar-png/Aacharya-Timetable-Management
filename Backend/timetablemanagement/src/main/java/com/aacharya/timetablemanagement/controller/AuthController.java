@@ -1,10 +1,9 @@
-
 package com.aacharya.timetablemanagement.controller;
 
 import com.aacharya.timetablemanagement.dto.LoginRequestDTO;
+import com.aacharya.timetablemanagement.dto.LoginResponseDTO;
 import com.aacharya.timetablemanagement.service.AuthService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,14 +20,9 @@ public class AuthController {
 
     // Login → Authenticate user and generate JWT
     @PostMapping("/login")
-    public ResponseEntity<String> loginUser(
+    public ResponseEntity<LoginResponseDTO> loginUser(
             @Valid @RequestBody LoginRequestDTO loginRequest) {
 
-        String token = authService.loginUser(loginRequest);
-
-        return new ResponseEntity<>(
-                token,
-                HttpStatus.OK
-        );
+        return ResponseEntity.ok(authService.loginUser(loginRequest));
     }
 }

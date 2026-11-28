@@ -1,19 +1,12 @@
-
 package com.aacharya.timetablemanagement.service;
 
-import com.aacharya.timetablemanagement.dto.LoginRequestDTO;
-import com.aacharya.timetablemanagement.dto.UserRequestDTO;
-import com.aacharya.timetablemanagement.dto.UserResponseDTO;
-import com.aacharya.timetablemanagement.entity.User;
+import com.aacharya.timetablemanagement.dto.*;
 import com.aacharya.timetablemanagement.entity.Role;
-import com.aacharya.timetablemanagement.entity.Teacher;
-import com.aacharya.timetablemanagement.entity.Batch;
+import com.aacharya.timetablemanagement.entity.User;
 import com.aacharya.timetablemanagement.exception.ConflictException;
 import com.aacharya.timetablemanagement.repository.UserRepository;
-import com.aacharya.timetablemanagement.repository.TeacherRepository;
-import com.aacharya.timetablemanagement.repository.BatchRepository;
-
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,147 +15,65 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final TeacherRepository teacherRepository;
-    private final BatchRepository batchRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
 
-    // Constructor Injection
-    public AuthService(
-            UserRepository userRepository,
-            TeacherRepository teacherRepository,
-            BatchRepository batchRepository,
-            PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager,
-            JwtService jwtService) {
-
+    public AuthService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       AuthenticationManager authenticationManager,
+                       JwtService jwtService) {
         this.userRepository = userRepository;
-        this.teacherRepository = teacherRepository;
-        this.batchRepository = batchRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
     }
 
-    // ADMIN-controlled User Creation
-    public UserResponseDTO createUser(UserRequestDTO userRequest) {
+    // ADMIN-only account creation. Students and teachers are created in their own services.
+    public UserResponseDTO createUser(UserRequestDTO req) {
 
-        // Check whether username already exists
-        User existingUser = userRepository
-                .findByUsername(userRequest.getUsername())
-                .orElse(null);
+        if (req.getRole() != Role.ADMIN) {
+            throw new IllegalArgumentException(
+                    "Only ADMIN accounts are created here. Add students and teachers from their own pages.");
+        }
 
-        if (existingUser != null) {
+        String username = req.getUsername().trim().toLowerCase();
+
+        if (userRepository.findByUsername(username).isPresent()) {
             throw new ConflictException("Username already exists");
         }
 
         User user = new User();
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode(req.getPassword()));
+        user.setRole(Role.ADMIN);
 
-        user.setUsername(userRequest.getUsername());
-
-        // Encode password using BCrypt
-        user.setPassword(
-                passwordEncoder.encode(userRequest.getPassword())
-        );
-
-        // Assign the role selected by ADMIN
-        Role role = userRequest.getRole();
-
-        user.setRole(role);
-
-        // Role-specific account linking
-        switch (role) {
-
-            case ADMIN:
-
-                if (userRequest.getTeacherId() != null ||
-                        userRequest.getBatchId() != null) {
-
-                    throw new IllegalArgumentException(
-                            "ADMIN account must not have a teacher or batch ID"
-                    );
-                }
-
-                break;
-
-            case TEACHER:
-
-                if (userRequest.getTeacherId() == null) {
-                    throw new IllegalArgumentException(
-                            "Teacher ID is required for TEACHER account"
-                    );
-                }
-
-                if (userRequest.getBatchId() != null) {
-                    throw new IllegalArgumentException(
-                            "TEACHER account must not have a batch ID"
-                    );
-                }
-
-                Teacher teacher = teacherRepository
-                        .findById(userRequest.getTeacherId())
-                        .orElseThrow(() -> new IllegalArgumentException(
-                                "Teacher not found with ID: "
-                                        + userRequest.getTeacherId()
-                        ));
-
-                user.setTeacher(teacher);
-
-                break;
-
-            case STUDENT:
-
-                if (userRequest.getBatchId() == null) {
-                    throw new IllegalArgumentException(
-                            "Batch ID is required for STUDENT account"
-                    );
-                }
-
-                if (userRequest.getTeacherId() != null) {
-                    throw new IllegalArgumentException(
-                            "STUDENT account must not have a teacher ID"
-                    );
-                }
-
-                Batch batch = batchRepository
-                        .findById(userRequest.getBatchId())
-                        .orElseThrow(() -> new IllegalArgumentException(
-                                "Batch not found with ID: "
-                                        + userRequest.getBatchId()
-                        ));
-
-                user.setBatch(batch);
-
-                break;
-        }
-
-        // Save user with the appropriate relationship
-        User savedUser = userRepository.save(user);
-
-        // Return safe response DTO
-        return new UserResponseDTO(
-                savedUser.getUserId(),
-                savedUser.getUsername(),
-                savedUser.getRole()
-        );
+        User saved = userRepository.save(user);
+        return new UserResponseDTO(saved.getUserId(), saved.getUsername(), saved.getRole());
     }
 
-    // User Login → Verify username and password
-    public String loginUser(LoginRequestDTO loginRequest) {
+    public LoginResponseDTO loginUser(LoginRequestDTO req) {
 
-        UsernamePasswordAuthenticationToken authenticationToken =
-                new UsernamePasswordAuthenticationToken(
-                        loginRequest.getUsername(),
-                        loginRequest.getPassword()
-                );
+        String typed = req.getUsername().trim();
 
-        // Authenticate user
-        authenticationManager.authenticate(authenticationToken);
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(typed, req.getPassword()));
 
-        // Generate JWT
-        return jwtService.generateToken(
-                loginRequest.getUsername()
-        );
+        User user = userRepository.findWithTeacherAndStudentByUsername(typed)
+                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+
+        String name = user.getUsername();
+        if (user.getRole() == Role.ADMIN) {
+            name = "Administrator";
+        } else if (user.getRole() == Role.TEACHER && user.getTeacher() != null) {
+            name = user.getTeacher().getName();
+        } else if (user.getRole() == Role.STUDENT && user.getStudent() != null) {
+            name = user.getStudent().getName();
+        }
+
+        // Token uses the username stored in the DB, not what was typed
+        String token = jwtService.generateToken(user.getUsername());
+
+        return new LoginResponseDTO(token, user.getRole().name(), name, user.getUsername());
     }
 }
