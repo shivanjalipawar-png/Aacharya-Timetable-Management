@@ -21,10 +21,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
         description = "APIs for managing subjects."
 )
 @RestController
-@RequestMapping("/subjects")
+@RequestMapping("/api/subjects")
 @SecurityRequirement(name = "bearerAuth")
 public class SubjectController {
-@Autowired
+    @Autowired
     private  SubjectService subjectService;
 
 
@@ -37,16 +37,16 @@ public class SubjectController {
             @ApiResponse(responseCode = "400", description = "Invalid subject data")
     })
 
-@PostMapping
-public ResponseEntity<SubjectResponseDTO> saveSubject(
-        @Valid @RequestBody SubjectRequestDTO requestDTO){
+    @PostMapping
+    public ResponseEntity<SubjectResponseDTO> saveSubject(
+            @Valid @RequestBody SubjectRequestDTO requestDTO){
 
-    //Subject savedSubject = subjectService.save(subject);
+        //Subject savedSubject = subjectService.save(subject);
         SubjectResponseDTO response = subjectService.save(requestDTO);
 
-    return ResponseEntity.status(HttpStatus.CREATED)
-            .body(response);
-}
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(response);
+    }
 
     @Operation(
             summary = "Get all subjects  data.",
@@ -57,13 +57,13 @@ public ResponseEntity<SubjectResponseDTO> saveSubject(
     })
 
 
-@GetMapping
+    @GetMapping
     public ResponseEntity<List<SubjectResponseDTO>> getAllSubject() {
         List<SubjectResponseDTO> subjects = subjectService.getAllSubjects();
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(subjects);
-}
+    }
 
     @Operation(
             summary = "Get subject by ID",
@@ -75,118 +75,118 @@ public ResponseEntity<SubjectResponseDTO> saveSubject(
             @ApiResponse(responseCode = "404", description = "Subject not found for the specified ID.")
     })
 
-@GetMapping("/{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<SubjectResponseDTO>getSubjectById(@PathVariable Long id){
-    SubjectResponseDTO subjectResponse = subjectService.getSubjectById(id);
+        SubjectResponseDTO subjectResponse = subjectService.getSubjectById(id);
 
-    return ResponseEntity.status(HttpStatus.OK)
-            .body(subjectResponse);
-}
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(subjectResponse);
+    }
 
-// ------ Filtering methods -------
+    // ------ Filtering methods -------
     //Get subject by name
-@Operation(
-        summary = "Get subjects by name",
-        description = "Returns all subjects having the specified subject name."
-)
-@ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Subjects retrieved successfully"
-        ),
-        @ApiResponse(
-                responseCode = "404",
-                description = "No subject found for the specified name"
-        )
-})
-@GetMapping("/name/{subjectName}")
-public ResponseEntity<List<SubjectResponseDTO>> getSubjectByName(
-        @PathVariable String subjectName) {
+    @Operation(
+            summary = "Get subjects by name",
+            description = "Returns all subjects having the specified subject name."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Subjects retrieved successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No subject found for the specified name"
+            )
+    })
+    @GetMapping("/name/{subjectName}")
+    public ResponseEntity<List<SubjectResponseDTO>> getSubjectByName(
+            @PathVariable String subjectName) {
 
-    List<SubjectResponseDTO> subjects =
-            subjectService.getSubjectByName(subjectName);
+        List<SubjectResponseDTO> subjects =
+                subjectService.getSubjectByName(subjectName);
 
-    return ResponseEntity
-            .status(HttpStatus.OK)
-            .body(subjects);
-}
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(subjects);
+    }
 
-//Get subject by subjectCode
-@Operation(
-        summary = "Get subjects by subject code",
-        description = "Returns all subjects having the specified subject code."
-)
-@ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Subjects retrieved successfully"
-        ),
-        @ApiResponse(
-                responseCode = "404",
-                description = "No subject found for the specified code"
-        )
-})
-@GetMapping("/code/{subjectCode}")
-public ResponseEntity<List<SubjectResponseDTO>> getSubjectBySubjectCode(
-        @PathVariable String subjectCode) {
+    //Get subject by subjectCode
+    @Operation(
+            summary = "Get subjects by subject code",
+            description = "Returns all subjects having the specified subject code."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Subjects retrieved successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No subject found for the specified code"
+            )
+    })
+    @GetMapping("/code/{subjectCode}")
+    public ResponseEntity<List<SubjectResponseDTO>> getSubjectBySubjectCode(
+            @PathVariable String subjectCode) {
 
-    List<SubjectResponseDTO> subjects =
-            subjectService.getSubjectBySubjectCode(subjectCode);
+        List<SubjectResponseDTO> subjects =
+                subjectService.getSubjectBySubjectCode(subjectCode);
 
-    return ResponseEntity
-            .status(HttpStatus.OK)
-            .body(subjects);
-}
-//== Dynamic filtering===
-@Operation(
-        summary = "Get subjects by subject name, subject code,credits ,teacherId",
-        description = "Returns all subjects having the specified subject name, subject code,credits ,teacherId."
-)
-@ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Subjects retrieved successfully"
-        ),
-        @ApiResponse(
-                responseCode = "404",
-                description = "No subject found for the specified subject name, subject code,credits ,teacherId"
-        )
-})
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(subjects);
+    }
+    //== Dynamic filtering===
+    @Operation(
+            summary = "Get subjects by subject name, subject code,credits ,teacherId",
+            description = "Returns all subjects having the specified subject name, subject code,credits ,teacherId."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Subjects retrieved successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No subject found for the specified subject name, subject code,credits ,teacherId"
+            )
+    })
 
-@GetMapping("/filter")
-public ResponseEntity<List<SubjectResponseDTO>> getFilteredSubjects(
-        @RequestParam(required = false) String subjectName,
-        @RequestParam(required = false) String subjectCode,
-        @RequestParam(required = false) Integer credits,
-        @RequestParam(required = false) Long teacherId) {
+    @GetMapping("/filter")
+    public ResponseEntity<List<SubjectResponseDTO>> getFilteredSubjects(
+            @RequestParam(required = false) String subjectName,
+            @RequestParam(required = false) String subjectCode,
+            @RequestParam(required = false) Integer credits,
+            @RequestParam(required = false) Long teacherId) {
 
-    List<SubjectResponseDTO> subjects =
-            subjectService.getFilteredSubjects(
-                    subjectName,
-                    subjectCode,
-                    credits,
-                    teacherId
-            );
+        List<SubjectResponseDTO> subjects =
+                subjectService.getFilteredSubjects(
+                        subjectName,
+                        subjectCode,
+                        credits,
+                        teacherId
+                );
 
-    return ResponseEntity
-            .status(HttpStatus.OK)
-            .body(subjects);
-}
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(subjects);
+    }
 
 
-@Operation(
-        summary="Update subject .",
-        description = "Updates the subject corresponding to the specified subject ID."
-)
-@ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Subject updated successfully."),
-        @ApiResponse(responseCode = "404", description = "Subject  not found for the specified ID."),
-        @ApiResponse(responseCode = "400", description = "Invalid subject data. ")
-})
+    @Operation(
+            summary="Update subject .",
+            description = "Updates the subject corresponding to the specified subject ID."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Subject updated successfully."),
+            @ApiResponse(responseCode = "404", description = "Subject  not found for the specified ID."),
+            @ApiResponse(responseCode = "400", description = "Invalid subject data. ")
+    })
     @PutMapping("/{id}")
-public ResponseEntity<SubjectResponseDTO> updateSubject(
-        @PathVariable Long id,
-        @Valid @RequestBody SubjectRequestDTO requestDTO){
+    public ResponseEntity<SubjectResponseDTO> updateSubject(
+            @PathVariable Long id,
+            @Valid @RequestBody SubjectRequestDTO requestDTO){
 
         SubjectResponseDTO updateSubject = subjectService.updateSubject(id, requestDTO);
 

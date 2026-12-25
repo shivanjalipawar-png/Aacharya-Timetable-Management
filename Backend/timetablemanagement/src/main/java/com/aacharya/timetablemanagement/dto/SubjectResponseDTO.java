@@ -1,4 +1,3 @@
-
 package com.aacharya.timetablemanagement.dto;
 
 public class SubjectResponseDTO {

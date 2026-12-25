@@ -1,6 +1,9 @@
-
 package com.aacharya.timetablemanagement.entity;
 
+import com.aacharya.timetablemanagement.entity.Batch;
+import com.aacharya.timetablemanagement.entity.Role;
+import com.aacharya.timetablemanagement.entity.Student;
+import com.aacharya.timetablemanagement.entity.Teacher;
 import jakarta.persistence.*;
 
 @Entity
@@ -20,8 +23,6 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
-
-    private Boolean activated;   // null on old rows is treated as active
 
     // One teacher login account is linked to one teacher record
     @OneToOne(fetch = FetchType.LAZY)
@@ -101,7 +102,4 @@ public class User {
     public void setStudent(Student student) {
         this.student = student;
     }
-
-    public boolean isActivated() { return activated == null || activated; }
-    public void setActivated(Boolean activated) { this.activated = activated; }
 }

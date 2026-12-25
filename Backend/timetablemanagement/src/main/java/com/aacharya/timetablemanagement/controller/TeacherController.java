@@ -26,7 +26,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
         description = "APIs for managing teachers."
 )
 @RestController
-@RequestMapping("/teachers")
+@RequestMapping("/api/teachers")
 @SecurityRequirement(name = "bearerAuth")
 public class TeacherController {
 
@@ -112,17 +112,6 @@ public class TeacherController {
         List<TeacherResponseDTO> teachers = teacherService.getFilteredTeachers(specialization,qualification,batchId );
         return  ResponseEntity.status(HttpStatus.OK).body(teachers);
     }
-
-
-
-
-
-
-
-
-
-
-
 
 
     @Operation(

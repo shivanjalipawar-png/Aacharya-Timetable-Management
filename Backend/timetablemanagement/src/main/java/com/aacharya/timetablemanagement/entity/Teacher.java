@@ -1,8 +1,6 @@
-
 package com.aacharya.timetablemanagement.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
 
 @Entity
 public class Teacher {
@@ -12,8 +10,6 @@ public class Teacher {
     private Long teacherId;
 
     private String name;
-
-    @NotNull
     private String email;
     private String phone;
     private String qualification;

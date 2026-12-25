@@ -7,11 +7,12 @@ import java.time.LocalTime;
 @Entity
 public class Timetable {
 
-    public Timetable(){}
+    public Timetable() {
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-  private Long timetableId;
+    private Long timetableId;
 
     @ManyToOne
     @JoinColumn(name = "teacher_id")
@@ -26,10 +27,22 @@ public class Timetable {
     private Subject subject;
 
     @Enumerated(EnumType.STRING)
-    private  DayOfWeek day;
+    private DayOfWeek day;
     private LocalTime startTime;
 
-  private LocalTime endTime;
+    private LocalTime endTime;
+
+    public void setBatch(Batch batch) {
+        this.batch = batch;
+    }
+
+    public Subject getSubject() {
+        return subject;
+    }
+
+    public void setSubject(Subject subject) {
+        this.subject = subject;
+    }
 
     private String classroom;
 
@@ -94,20 +107,5 @@ public class Timetable {
     public Batch getBatch() {
 
         return batch;
-    }
-
-    public void setBatch(Batch batch) {
-
-        this.batch = batch;
-    }
-
-    public Subject getSubject() {
-
-        return subject;
-    }
-
-    public void setSubject(Subject subject) {
-
-        this.subject = subject;
     }
 }

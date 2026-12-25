@@ -6,10 +6,10 @@ import jakarta.validation.constraints.NotNull;
 public class SubjectRequestDTO {
 
     @NotBlank(message = "Subject name is required")
- private  String subjectName;
+    private  String subjectName;
 
     @NotBlank(message = "Subject code is required")
- private String subjectCode;
+    private String subjectCode;
 
     @NotNull(message = "Teacher is required")
     private Long teacherId;

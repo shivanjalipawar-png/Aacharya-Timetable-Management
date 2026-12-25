@@ -298,12 +298,11 @@
   text-align: left;
   font-size: 14px;
 }
-
-.management-table th {
-  color: #6e0010;
-  background: #fff7f5;
+/* Students table - Maroon heading */
+.management-students-table th {
+  background: #9f0015;
+  color: #ffffff;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .management-table th,

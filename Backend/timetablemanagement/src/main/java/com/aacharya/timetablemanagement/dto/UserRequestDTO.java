@@ -1,4 +1,3 @@
-
 package com.aacharya.timetablemanagement.dto;
 
 import com.aacharya.timetablemanagement.entity.Role;

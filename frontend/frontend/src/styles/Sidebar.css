@@ -1,25 +1,42 @@
 
+/* ==========================================
+   SIDEBAR
+========================================== */
+
+
 .sidebar {
-  width: 270px;
-  min-width: 270px;
+  width: 340px;
+  min-width: 340px;
+  flex: 0 0 340px;
+  box-sizing: border-box;
+
   height: 100vh;
   background: #9f0015;
   color: white;
+
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+
   position: sticky;
   top: 0;
   overflow-y: auto;
 }
 
-/* BRANDING */
+
+/* ==========================================
+   BRANDING
+========================================== */
+
 .sidebar-logo {
   padding: 30px 20px;
+
   display: flex;
   align-items: center;
   gap: 15px;
+
   border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+
   flex-shrink: 0;
 }
 
@@ -27,25 +44,29 @@
   width: 60px;
   height: 60px;
   min-width: 60px;
+
   border-radius: 15px;
   background: white;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
   overflow: hidden;
 }
 
 .sidebar-logo-image {
   width: 100%;
   height: 100%;
+
   object-fit: contain;
   display: block;
 }
 
 .sidebar-logo h2 {
-    font-size: 20px;
-    font-weight: 600;
-    color: #ffffff;
+  font-size: 20px;
+  font-weight: 600;
+  color: #ffffff;
 }
 
 .sidebar-logo p {
@@ -54,10 +75,14 @@
   margin-top: 5px;
 }
 
-/* NAVIGATION */
+/* ==========================================
+   NAVIGATION
+========================================== */
+
 .sidebar nav {
   display: flex;
   flex-direction: column;
+
   padding: 20px 15px;
   gap: 7px;
 }
@@ -65,9 +90,12 @@
 .menu-item {
   color: white;
   text-decoration: none;
+
   padding: 13px 18px;
+
   border-radius: 10px;
   transition: 0.3s;
+
   font-weight: 500;
 }
 
@@ -81,10 +109,15 @@
   font-weight: 600;
 }
 
-/* FOOTER */
+/* ==========================================
+   FOOTER
+========================================== */
+
 .sidebar-footer {
   padding: 22px 25px;
+
   border-top: 1px solid rgba(255, 255, 255, 0.15);
+
   margin-top: auto;
   flex-shrink: 0;
 }
@@ -98,11 +131,15 @@
   color: #f6d98a;
 }
 
-/* RESPONSIVE */
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
 @media (max-width: 900px) {
   .sidebar {
     width: 90px;
     min-width: 90px;
+    flex: 0 0 90px;
   }
 
   .sidebar-logo {

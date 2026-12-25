@@ -1,3 +1,4 @@
+
 package com.aacharya.timetablemanagement.entity;
 
 import jakarta.persistence.*;
@@ -21,7 +22,7 @@ public class Batch {
     private String batchName;
 
     @NotBlank(message = "Course name cannot be empty")
-   private String course;
+    private String course;
 
     public String getCourse() {
         return course;
@@ -35,7 +36,7 @@ public class Batch {
         return batchId;
     }
 
-  public void setBatchId(Long batchId) {
+    public void setBatchId(Long batchId) {
         this.batchId = batchId;
     }
 

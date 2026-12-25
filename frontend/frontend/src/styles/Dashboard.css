@@ -300,3 +300,60 @@
     }
 
 }
+
+.schedule-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.day-selector {
+  padding: 9px 14px;
+  border: 1px solid #9f0015;
+  border-radius: 6px;
+  color: #9f0015;
+  background: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schedule-item {
+  padding: 15px;
+  margin-bottom: 12px;
+  border: 1px solid #eadcda;
+  border-left: 4px solid #9f0015;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.schedule-item strong {
+  color: #9f0015;
+  font-size: 15px;
+}
+
+.schedule-item h4 {
+  margin: 9px 0 5px;
+  font-size: 17px;
+}
+
+.schedule-item p {
+  margin: 5px 0;
+  color: #555;
+}
+
+.schedule-item span {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 13px;
+  color: #777;
+}
+
+.schedule-item small {
+  display: block;
+  margin-top: 8px;
+  color: #9f0015;
+  font-weight: 600;
+}

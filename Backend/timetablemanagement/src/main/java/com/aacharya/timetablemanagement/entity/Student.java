@@ -1,4 +1,3 @@
-
 package com.aacharya.timetablemanagement.entity;
 
 import jakarta.persistence.*;

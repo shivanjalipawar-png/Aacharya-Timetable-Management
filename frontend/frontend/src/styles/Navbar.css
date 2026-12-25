@@ -19,3 +19,23 @@
     font-weight:600;
     color:#555;
 }
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.navbar-logout-btn {
+  background: #9f0015;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.navbar-logout-btn:hover {
+  background: #790010;
+}

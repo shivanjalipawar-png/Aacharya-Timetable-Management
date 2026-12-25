@@ -4,6 +4,50 @@ import DashboardCard from "../components/DashboardCard";
 import "../styles/Dashboard.css";
 import { apiRequest } from "../utils/api";
 
+// Convert 24-hour time to 12-hour format
+const formatTime = (time) => {
+  if (!time) return "";
+
+  const [hours, minutes] = time.split(":");
+  const hour = Number(hours);
+
+  const period = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+
+  return `${displayHour}:${minutes} ${period}`;
+};
+
+// Convert time into minutes for validation and sorting
+const toMinutes = (time) => {
+  if (!time) return null;
+
+  const [hours, minutes] = time.split(":").map(Number);
+
+  if (
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
+    return null;
+  }
+
+  return hours * 60 + minutes;
+};
+
+// Days of the week
+const days = [
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+  "SUNDAY",
+];
+
 function Dashboard() {
 
   // Store timetable data received from backend
@@ -11,11 +55,21 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch timetable when Dashboard loads
+  // Automatically select today's day
+  const [selectedDay, setSelectedDay] = useState(() =>
+    new Date()
+      .toLocaleDateString("en-US", { weekday: "long" })
+      .toUpperCase()
+  );
+
+  // Fetch timetable from backend
   useEffect(() => {
     const fetchTimetable = async () => {
       try {
-        const data = await apiRequest("/api/timetables");
+        const data = await apiRequest(
+          "/api/timetables?page=0&size=100"
+        );
+
         setSchedule(data.content || []);
       } catch (err) {
         setError(err.message || "Failed to load timetable");
@@ -27,6 +81,25 @@ function Dashboard() {
     fetchTimetable();
   }, []);
 
+  // Filter valid lectures for selected day and sort by start time
+  const selectedDaySchedule = schedule
+    .filter((lecture) => {
+      const start = toMinutes(lecture.startTime);
+      const end = toMinutes(lecture.endTime);
+
+      return (
+        lecture.day?.trim().toUpperCase() === selectedDay &&
+        start !== null &&
+        end !== null &&
+        end > start
+      );
+    })
+    .sort(
+      (a, b) =>
+        toMinutes(a.startTime) - toMinutes(b.startTime)
+    );
+
+  // Dashboard cards
   const cards = [
     { title: "Teachers", count: "12", subtitle: "Active Faculty" },
     { title: "Students", count: "320", subtitle: "Registered Students" },
@@ -34,6 +107,7 @@ function Dashboard() {
     { title: "Today's Classes", count: "26", subtitle: "Scheduled Today" },
   ];
 
+  // Faculty availability
   const faculty = [
     {
       name: "Faculty 1",
@@ -55,6 +129,7 @@ function Dashboard() {
     },
   ];
 
+  // Recent updates
   const updates = [
     "Timetable updated for JEE Batch 2",
     "New CET Batch created",
@@ -62,6 +137,7 @@ function Dashboard() {
     "Faculty meeting on Friday",
   ];
 
+  // Quick actions
   const actions = [
     "Add Teacher",
     "Create Batch",
@@ -72,6 +148,7 @@ function Dashboard() {
   return (
     <div className="dashboard-main">
 
+      {/* Dashboard Header */}
       <div className="dashboard-header">
         <div>
           <h1>Welcome, Admin 👋</h1>
@@ -79,6 +156,7 @@ function Dashboard() {
         </div>
       </div>
 
+      {/* Dashboard Cards */}
       <div className="card-container">
         {cards.map((card) => (
           <DashboardCard
@@ -92,33 +170,53 @@ function Dashboard() {
 
       <div className="dashboard-grid">
 
+        {/* Daily Timetable */}
         <div className="dashboard-box">
 
-          <h2>📅 Today's Schedule</h2>
+          <div className="schedule-header">
+            <h2>📅 Daily Timetable</h2>
+
+            <select
+              value={selectedDay}
+              onChange={(e) => setSelectedDay(e.target.value)}
+              className="day-selector"
+            >
+              {days.map((day) => (
+                <option key={day} value={day}>
+                  {day}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {loading && <p>Loading timetable...</p>}
 
           {error && <p>{error}</p>}
 
-          {!loading && !error && schedule.length === 0 && (
-            <p>No timetable records found.</p>
+          {!loading && !error && selectedDaySchedule.length === 0 && (
+            <p>No classes scheduled for {selectedDay}.</p>
           )}
 
-          {!loading && !error && schedule.map((lecture) => (
+          {!loading && !error && selectedDaySchedule.map((lecture) => (
 
-            <div className="schedule-item" key={lecture.timetableId}>
+            <div
+              className="schedule-item"
+              key={lecture.timetableId}
+            >
 
-              <div>
-                <strong>
-                  {lecture.startTime} - {lecture.endTime}
-                </strong>
+              <strong>
+                {formatTime(lecture.startTime)} - {formatTime(lecture.endTime)}
+              </strong>
 
-                <h4>{lecture.subjectName}</h4>
-                <p>{lecture.batchName}</p>
-                <span>{lecture.classroom}</span>
-                <p>{lecture.teacherName}</p>
-                <small>{lecture.day}</small>
-              </div>
+              <h4>{lecture.subjectName}</h4>
+
+              <p>{lecture.batchName}</p>
+
+              <span>{lecture.classroom}</span>
+
+              <p>{lecture.teacherName}</p>
+
+              <small>{lecture.day}</small>
 
             </div>
 
@@ -126,6 +224,7 @@ function Dashboard() {
 
         </div>
 
+        {/* Faculty Availability */}
         <div className="dashboard-box">
 
           <h2>👨‍🏫 Faculty Available for Doubt Session</h2>
@@ -133,6 +232,7 @@ function Dashboard() {
           {faculty.map((teacher, index) => (
             <div className="faculty-item" key={index}>
               <div className="status-dot"></div>
+
               <div>
                 <strong>{teacher.name}</strong>
                 <p>{teacher.subject}</p>
@@ -144,6 +244,7 @@ function Dashboard() {
 
         </div>
 
+        {/* Quick Actions */}
         <div className="dashboard-box">
 
           <h2>⚡ Quick Actions</h2>
@@ -158,6 +259,7 @@ function Dashboard() {
 
         </div>
 
+        {/* Recent Updates */}
         <div className="dashboard-box">
 
           <h2>📢 Recent Updates</h2>

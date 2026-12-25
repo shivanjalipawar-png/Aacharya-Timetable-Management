@@ -100,4 +100,5 @@ function App() {
   );
 }
 
+console.log("App component loaded - Batches route test");
 export default App;

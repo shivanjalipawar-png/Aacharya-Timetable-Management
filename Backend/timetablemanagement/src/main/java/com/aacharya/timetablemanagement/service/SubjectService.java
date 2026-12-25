@@ -9,14 +9,13 @@ import com.aacharya.timetablemanagement.exception.ResourceNotFoundException;
 import com.aacharya.timetablemanagement.repository.SubjectRepository;
 import com.aacharya.timetablemanagement.repository.TeacherRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.ArrayList;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.List;
 
 @Service
 public class SubjectService {
@@ -29,7 +28,6 @@ public class SubjectService {
 
     private static final Logger logger =
             LoggerFactory.getLogger(SubjectService.class);
-
 
     // Helper method to populate teacher and batch details
     private void setTeacherDetails(
@@ -63,13 +61,11 @@ public class SubjectService {
         Long teacherId = requestDTO.getTeacherId();
 
         Teacher teacher = teacherRepository.findById(teacherId)
-                .orElse(null);
-
-        if (teacher == null) {
-            throw new ResourceNotFoundException(
-                    "Teacher not found with id: " + teacherId
-            );
-        }
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Teacher not found with id: " + teacherId
+                        )
+                );
 
         subject.setTeacher(teacher);
 
@@ -84,16 +80,15 @@ public class SubjectService {
 
         SubjectResponseDTO response = new SubjectResponseDTO();
 
+        response.setSubjectId(savedSubject.getSubjectId());
         response.setSubjectName(savedSubject.getSubjectName());
         response.setSubjectCode(savedSubject.getSubjectCode());
         response.setCredits(savedSubject.getCredits());
-        response.setSubjectId(savedSubject.getSubjectId());
 
         setTeacherDetails(savedSubject, response);
 
         return response;
     }
-
 
     // Get Subject By ID
     public SubjectResponseDTO getSubjectById(Long id) {
@@ -101,28 +96,25 @@ public class SubjectService {
         logger.info("Fetching subject with id: {}", id);
 
         Subject subject = subjectRepository.findById(id)
-                .orElse(null);
-
-        if (subject == null) {
-            throw new ResourceNotFoundException(
-                    "Subject not found with id: " + id
-            );
-        }
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Subject not found with id: " + id
+                        )
+                );
 
         logger.info("Retrieved subject: {}", subject.getSubjectName());
 
         SubjectResponseDTO response = new SubjectResponseDTO();
 
+        response.setSubjectId(subject.getSubjectId());
         response.setSubjectName(subject.getSubjectName());
         response.setSubjectCode(subject.getSubjectCode());
         response.setCredits(subject.getCredits());
-        response.setSubjectId(subject.getSubjectId());
 
         setTeacherDetails(subject, response);
 
         return response;
     }
-
 
     // Get All Subjects
     public List<SubjectResponseDTO> getAllSubjects() {
@@ -137,10 +129,10 @@ public class SubjectService {
 
             SubjectResponseDTO response = new SubjectResponseDTO();
 
+            response.setSubjectId(subject.getSubjectId());
             response.setSubjectName(subject.getSubjectName());
             response.setSubjectCode(subject.getSubjectCode());
             response.setCredits(subject.getCredits());
-            response.setSubjectId(subject.getSubjectId());
 
             setTeacherDetails(subject, response);
 
@@ -151,10 +143,6 @@ public class SubjectService {
 
         return responseList;
     }
-
-
-    // ================= Filtering Methods =================
-
 
     // Get Subject By Name
     public List<SubjectResponseDTO> getSubjectByName(String subjectName) {
@@ -196,7 +184,6 @@ public class SubjectService {
 
         return responseList;
     }
-
 
     // Get Subject By Subject Code
     public List<SubjectResponseDTO> getSubjectBySubjectCode(
@@ -240,9 +227,7 @@ public class SubjectService {
         return responseList;
     }
 
-
-    // ================= Dynamic Filtering =================
-
+    // Dynamic Filtering
     public List<SubjectResponseDTO> getFilteredSubjects(
             String subjectName,
             String subjectCode,
@@ -296,32 +281,26 @@ public class SubjectService {
         return responseList;
     }
 
-
-    // ================= Update Subject =================
-
+    // Update Subject
     public SubjectResponseDTO updateSubject(
             Long subjectId,
             SubjectRequestDTO requestDTO) {
 
         Subject subject = subjectRepository.findById(subjectId)
-                .orElse(null);
-
-        if (subject == null) {
-            throw new ResourceNotFoundException(
-                    "Subject not found with id: " + subjectId
-            );
-        }
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Subject not found with id: " + subjectId
+                        )
+                );
 
         Long teacherId = requestDTO.getTeacherId();
 
         Teacher teacher = teacherRepository.findById(teacherId)
-                .orElse(null);
-
-        if (teacher == null) {
-            throw new ResourceNotFoundException(
-                    "Teacher not found with id: " + teacherId
-            );
-        }
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Teacher not found with id: " + teacherId
+                        )
+                );
 
         subject.setSubjectName(requestDTO.getSubjectName());
         subject.setSubjectCode(requestDTO.getSubjectCode());
@@ -339,29 +318,25 @@ public class SubjectService {
 
         SubjectResponseDTO response = new SubjectResponseDTO();
 
+        response.setSubjectId(updatedSubject.getSubjectId());
         response.setSubjectName(updatedSubject.getSubjectName());
         response.setSubjectCode(updatedSubject.getSubjectCode());
         response.setCredits(updatedSubject.getCredits());
-        response.setSubjectId(updatedSubject.getSubjectId());
 
         setTeacherDetails(updatedSubject, response);
 
         return response;
     }
 
-
-    // ================= Delete Subject =================
-
+    // Delete Subject
     public void deleteSubject(Long id) {
 
         Subject subject = subjectRepository.findById(id)
-                .orElse(null);
-
-        if (subject == null) {
-            throw new ResourceNotFoundException(
-                    "Subject not found with id: " + id
-            );
-        }
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Subject not found with id: " + id
+                        )
+                );
 
         logger.info("Deleting subject: {}", subject.getSubjectName());
 
@@ -372,5 +347,4 @@ public class SubjectService {
                 subject.getSubjectName()
         );
     }
-
 }

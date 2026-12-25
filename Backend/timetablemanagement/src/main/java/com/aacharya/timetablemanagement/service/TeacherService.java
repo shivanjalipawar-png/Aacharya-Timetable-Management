@@ -16,7 +16,6 @@ import com.aacharya.timetablemanagement.dto.TeacherRequestDTO;
 import com.aacharya.timetablemanagement.dto.TeacherResponseDTO;
 import java.util.ArrayList;
 
-
 @Service
 public class TeacherService {
 
@@ -27,9 +26,7 @@ public class TeacherService {
     @Autowired
     private BatchRepository batchRepository;
 
-
     public TeacherResponseDTO saveTeacher(TeacherRequestDTO requestDTO) {
-
 
         Teacher teacher = new Teacher();
 
@@ -57,7 +54,6 @@ public class TeacherService {
 
         logger.info("Teacher created successfully: {}", savedTeacher.getName());
 
-
         TeacherResponseDTO response = new TeacherResponseDTO();
 
         response.setTeacherId(savedTeacher.getTeacherId());
@@ -69,6 +65,7 @@ public class TeacherService {
         response.setBatchName(savedTeacher.getBatch().getBatchName());
         response.setStatus(savedTeacher.getStatus());
         response.setFreeSlot(savedTeacher.getFreeSlot());
+        response.setBatchId(savedTeacher.getBatch().getBatchId());
 
         return response;
     }
@@ -122,7 +119,7 @@ public class TeacherService {
         }
         logger.info("Retrieved teacher: {}", teacher.getName());
         TeacherResponseDTO response =new TeacherResponseDTO();
-      response.setTeacherId(teacher.getTeacherId());
+        response.setTeacherId(teacher.getTeacherId());
         response.setTeacherName(teacher.getName());
         response.setEmail(teacher.getEmail());
         response.setPhone(teacher.getPhone());
@@ -132,6 +129,7 @@ public class TeacherService {
         response.setBatchId(teacher.getBatch().getBatchId());
         response.setStatus(teacher.getStatus());
         response.setFreeSlot(teacher.getFreeSlot());
+       // response.setBatchId(savedTeacher.getBatch().getBatchId());
 
         return response;
     }
@@ -192,12 +190,6 @@ public class TeacherService {
         return response;
     }
 
-
-
-
-
-
-
     public TeacherResponseDTO updateTeacher(
             Long id,
             TeacherRequestDTO requestDTO) {
@@ -214,8 +206,6 @@ public class TeacherService {
         if (batch == null) {
             throw new ResourceNotFoundException("Batch not found with id: " + batchId);
         }
-
-
 
         teacher.setName(requestDTO.getTeacherName());
         teacher.setEmail(requestDTO.getEmail());
@@ -242,11 +232,11 @@ public class TeacherService {
         response.setBatchName(savedTeacher.getBatch().getBatchName());
         response.setStatus(savedTeacher.getStatus());
         response.setFreeSlot(savedTeacher.getFreeSlot());
+        response.setBatchId(savedTeacher.getBatch().getBatchId());
 
         return response;
 
     }
-
 
     public void deleteTeacher(Long id) {
 
@@ -259,7 +249,6 @@ public class TeacherService {
         logger.info("Deleting teacher: {}", teacher.getTeacherId());
         teacherRepository.delete(teacher);
         logger.info("Teacher deleted successfully: {}", teacher.getName());
-
 
     }
 }

@@ -1,10 +1,9 @@
-
 package com.aacharya.timetablemanagement.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 public class StudentUpdateRequestDTO {
 
@@ -12,12 +11,17 @@ public class StudentUpdateRequestDTO {
     @NotBlank(message = "Student name is required")
     private String name;
 
+    // The email is also the login username
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email address")
+    @Pattern(regexp = "^[a-z]+\\.[a-z]+[0-9]{0,2}@aacharyaacademy\\.in$",
+            flags = Pattern.Flag.CASE_INSENSITIVE,
+            message = "Email must look like name.surname@aacharyaacademy.in")
     private String email;
 
     @NotBlank(message = "Phone number is required")
-    @Size(min = 10, max = 10, message = "Phone number must contain exactly 10 digits")
+    @Pattern(regexp = "^[0-9]{10}$",
+            message = "Phone number must contain exactly 10 digits")
     private String phone;
 
     // Batch assignment

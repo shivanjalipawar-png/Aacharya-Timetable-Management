@@ -48,7 +48,7 @@ function Subjects() {
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
-        const data = await apiRequest("/subjects");
+        const data = await apiRequest("/api/subjects");
         setSubjects(data);
       } catch (err) {
         setError(err.message || "Failed to fetch subjects");
@@ -67,7 +67,7 @@ function Subjects() {
   useEffect(() => {
     const fetchTeachers = async () => {
       try {
-        const data = await apiRequest("/teachers");
+        const data = await apiRequest("/api/teachers");
         setTeachers(data);
       } catch (err) {
         console.error("Failed to fetch teachers:", err);
@@ -107,13 +107,13 @@ function Subjects() {
       };
 
       // POST new subject to backend
-      await apiRequest("/subjects", {
+      await apiRequest("/api/subjects", {
         method: "POST",
         body: JSON.stringify(requestBody),
       });
 
       // Refresh subjects
-      const updatedSubjects = await apiRequest("/subjects");
+      const updatedSubjects = await apiRequest("/api/subjects");
       setSubjects(updatedSubjects);
 
       // Reset form

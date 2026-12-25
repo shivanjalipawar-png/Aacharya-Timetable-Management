@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
         description = "APIs for managing batches"
 )
 @RestController
-@RequestMapping("/batches")
+@RequestMapping("api/batches")
 @SecurityRequirement(name = "bearerAuth")
 public class BatchController {
 

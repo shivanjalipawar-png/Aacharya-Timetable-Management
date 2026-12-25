@@ -35,8 +35,8 @@ public class TimetableController {
     //==== method tos ave all timetables===
 
     @Operation(summary = "Create a new timetable",
-    description = "Creates a new timetable and stores it in the system."
-            )
+            description = "Creates a new timetable and stores it in the system."
+    )
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Timetable created successfully"),
             @ApiResponse(
@@ -89,11 +89,11 @@ public class TimetableController {
     }
 
 
-//Method for get timetable by Id
+    //Method for get timetable by Id
     @Operation(
             summary = "Get timetable by ID",
-             description = "Returns the timetable corresponding to the specified timetable ID."
-            )
+            description = "Returns the timetable corresponding to the specified timetable ID."
+    )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Timetable retrieved successfully"),
             @ApiResponse(responseCode = "404", description = "Timetable not found for the specified ID.")
@@ -109,7 +109,7 @@ public class TimetableController {
                 .body(timetable);
     }
 
-//Get  timetable by teacherId
+    //Get  timetable by teacherId
     @Operation(
             summary = "Get timetables by Teacher ID",
             description = "Returns all timetables corresponding to the specified teacher ID."
@@ -190,18 +190,18 @@ public class TimetableController {
     //get timetable for Day
     @Operation(
             summary = "get a timetable for day",
-           description="Return all the timetable scheduled for a day"
+            description="Return all the timetable scheduled for a day"
     )
-@ApiResponses({
-        @ApiResponse(responseCode = "200",description = "Timetable fetched successfully for a day"),
-        @ApiResponse(responseCode = "404",description = "No timetable found for specific day")
-})
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",description = "Timetable fetched successfully for a day"),
+            @ApiResponse(responseCode = "404",description = "No timetable found for specific day")
+    })
     @GetMapping("/day/{day}")
     public ResponseEntity<List<TimetableResponseDTO>> getTimetableByDay(
             @PathVariable DayOfWeek day
-            ){
-       List<TimetableResponseDTO> timetables = timetableService.getTimetableByDay(day);
-            return  ResponseEntity.status(HttpStatus.OK).body(timetables);
+    ){
+        List<TimetableResponseDTO> timetables = timetableService.getTimetableByDay(day);
+        return  ResponseEntity.status(HttpStatus.OK).body(timetables);
     }
 
 
@@ -226,90 +226,90 @@ public class TimetableController {
     // Pagination
     //==========
 //Get timetable by Time range
-@Operation(
-        summary = "Get timetables by time range ",
-        description = "Returns all timetables corresponding to the specified time range."
-)
-@ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Timetables retrieved successfully"
-        ),
-        @ApiResponse(
-                responseCode = "404",
-                description = "No timetable found for the time range"
-        )
-})
-@GetMapping("/time-range/{startTime}/{endTime}")
-public ResponseEntity<List<TimetableResponseDTO>> getTimetableByTimeRange(
-        @PathVariable("startTime") LocalTime startTime,
-        @PathVariable("endTime") LocalTime endTime) {
+    @Operation(
+            summary = "Get timetables by time range ",
+            description = "Returns all timetables corresponding to the specified time range."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Timetables retrieved successfully"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "No timetable found for the time range"
+            )
+    })
+    @GetMapping("/time-range/{startTime}/{endTime}")
+    public ResponseEntity<List<TimetableResponseDTO>> getTimetableByTimeRange(
+            @PathVariable("startTime") LocalTime startTime,
+            @PathVariable("endTime") LocalTime endTime) {
 
-    List<TimetableResponseDTO> timetables =
-            timetableService.getTimetableByTimeRange(startTime , endTime);
+        List<TimetableResponseDTO> timetables =
+                timetableService.getTimetableByTimeRange(startTime , endTime);
 
-    return ResponseEntity.status(HttpStatus.OK)
-            .body(timetables);
-}
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(timetables);
+    }
 
-//get timetable for today=day
-@Operation(
-        summary = "Get today's timetable",
-        description = "Returns all timetables scheduled for the current day."
-)
-@ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Today's timetable retrieved successfully"),
-        @ApiResponse(responseCode = "404", description = "No timetable found for today")
-})
-@GetMapping("/today")
-public ResponseEntity<List<TimetableResponseDTO>> getTodayTimetable() {
+    //get timetable for today=day
+    @Operation(
+            summary = "Get today's timetable",
+            description = "Returns all timetables scheduled for the current day."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Today's timetable retrieved successfully"),
+            @ApiResponse(responseCode = "404", description = "No timetable found for today")
+    })
+    @GetMapping("/today")
+    public ResponseEntity<List<TimetableResponseDTO>> getTodayTimetable() {
 
-    List<TimetableResponseDTO> timetables =
-            timetableService.getTodayTimetable();
+        List<TimetableResponseDTO> timetables =
+                timetableService.getTodayTimetable();
 
-    return ResponseEntity.ok(timetables);
-}
+        return ResponseEntity.ok(timetables);
+    }
 
 // Get timetable by teacher+day
 
-@Operation(
-        summary = "Get timetables by Teacher and Day",
-        description = "Returns all timetables for a specific teacher on a specific day."
-)
-@ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Timetables retrieved successfully"),
-        @ApiResponse(responseCode = "404", description = "No timetable found for the specified teacher and day")
-})
-@GetMapping("/teacher/{teacherId}/day/{day}")
-public ResponseEntity<List<TimetableResponseDTO>> getTimetableByTeacherAndDay(
-        @PathVariable Long teacherId,
-        @PathVariable DayOfWeek day) {
+    @Operation(
+            summary = "Get timetables by Teacher and Day",
+            description = "Returns all timetables for a specific teacher on a specific day."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Timetables retrieved successfully"),
+            @ApiResponse(responseCode = "404", description = "No timetable found for the specified teacher and day")
+    })
+    @GetMapping("/teacher/{teacherId}/day/{day}")
+    public ResponseEntity<List<TimetableResponseDTO>> getTimetableByTeacherAndDay(
+            @PathVariable Long teacherId,
+            @PathVariable DayOfWeek day) {
 
-    List<TimetableResponseDTO> timetables =
-            timetableService.getTimetableByTeacherAndDay(teacherId, day);
+        List<TimetableResponseDTO> timetables =
+                timetableService.getTimetableByTeacherAndDay(teacherId, day);
 
-    return ResponseEntity.ok(timetables);
-}
+        return ResponseEntity.ok(timetables);
+    }
 
-//get timetable by batch+day
-@Operation(
-        summary = "Get timetables by Batch and Day",
-        description = "Returns all timetables for a specific batch on a specific day."
-)
-@ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Timetables retrieved successfully"),
-        @ApiResponse(responseCode = "404", description = "No timetable found for the specified batch and day")
-})
-@GetMapping("/batch/{batchId}/day/{day}")
-public ResponseEntity<List<TimetableResponseDTO>> getTimetableByBatchAndDay(
-        @PathVariable Long batchId,
-        @PathVariable DayOfWeek day) {
+    //get timetable by batch+day
+    @Operation(
+            summary = "Get timetables by Batch and Day",
+            description = "Returns all timetables for a specific batch on a specific day."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Timetables retrieved successfully"),
+            @ApiResponse(responseCode = "404", description = "No timetable found for the specified batch and day")
+    })
+    @GetMapping("/batch/{batchId}/day/{day}")
+    public ResponseEntity<List<TimetableResponseDTO>> getTimetableByBatchAndDay(
+            @PathVariable Long batchId,
+            @PathVariable DayOfWeek day) {
 
-    List<TimetableResponseDTO> timetables =
-            timetableService.getTimetableByBatchAndDay(batchId, day);
+        List<TimetableResponseDTO> timetables =
+                timetableService.getTimetableByBatchAndDay(batchId, day);
 
-    return ResponseEntity.ok(timetables);
-}
+        return ResponseEntity.ok(timetables);
+    }
 
 //Dynamic API  testing
     //1. Filter by teacher + Batch +day
@@ -368,7 +368,7 @@ public ResponseEntity<List<TimetableResponseDTO>> getTimetableByBatchAndDay(
                 .body(response);
     }
 
-//Delete timetable
+    //Delete timetable
     @Operation(
             summary = "Delete timetable by ID",
             description = "Deletes the timetable corresponding to the specified timetable ID."

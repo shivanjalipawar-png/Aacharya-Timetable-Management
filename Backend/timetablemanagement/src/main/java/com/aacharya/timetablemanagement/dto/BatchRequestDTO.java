@@ -2,16 +2,13 @@ package com.aacharya.timetablemanagement.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
-
 public class BatchRequestDTO {
 
     @NotBlank(message = "Batch name is required ")
     private String batchName;
 
-
-
-   @NotBlank(message = "Course is required")
-  private String course;
+    @NotBlank(message = "Course is required")
+    private String course;
 
     public String getBatchName() {
         return batchName;
@@ -20,8 +17,6 @@ public class BatchRequestDTO {
     public void setBatchName(String batchName) {
         this.batchName = batchName;
     }
-
-
 
     public String getCourse() {
         return course;

@@ -1,10 +1,12 @@
 
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import "../styles/Navbar.css";
 
 function Navbar() {
-
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const pageTitles = {
     "/dashboard": "Dashboard",
@@ -19,15 +21,26 @@ function Navbar() {
 
   const currentTitle = pageTitles[location.pathname] || "Dashboard";
 
+  const handleLogout = () => {
+    logout();
+    navigate("/", { replace: true });
+  };
+
   return (
     <div className="navbar">
-
       <h2>{currentTitle}</h2>
 
       <div className="profile">
         <span>Admin</span>
-      </div>
 
+        <button
+          type="button"
+          className="navbar-logout-btn"
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
+      </div>
     </div>
   );
 }

@@ -14,12 +14,14 @@ export const loginUser = async (username, password) => {
     }),
   });
 
-  // Backend returns JWT as a plain string
-  const token = await response.text();
+  const responseData = await response.json();
 
   if (!response.ok) {
-    throw new Error(token || "Login failed");
+    throw new Error(
+      responseData.message || "Login failed. Please try again."
+    );
   }
 
-  return token.trim();
+  // Return only the JWT token
+  return responseData.token;
 };

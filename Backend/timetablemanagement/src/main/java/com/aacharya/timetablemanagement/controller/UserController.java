@@ -1,4 +1,3 @@
-
 package com.aacharya.timetablemanagement.controller;
 
 import com.aacharya.timetablemanagement.dto.UserRequestDTO;

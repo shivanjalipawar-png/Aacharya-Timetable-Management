@@ -1,5 +1,5 @@
-package com.aacharya.timetablemanagement.dto;
 
+package com.aacharya.timetablemanagement.dto;
 
 public class BatchResponseDTO {
     private String batchName;

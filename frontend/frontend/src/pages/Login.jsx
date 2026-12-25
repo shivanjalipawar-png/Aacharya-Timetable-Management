@@ -3,12 +3,14 @@ import academyLogo from "../assets/acharya-logo.jpg";
 import "../styles/Login.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 // NEW: Import login API service
 import { loginUser } from "../services/authService";
 
 function Login() {
   const navigate = useNavigate();
+  const { setToken } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -32,8 +34,7 @@ function Login() {
       const token = await loginUser(username, password);
 
       // Store JWT for subsequent API requests
-      sessionStorage.setItem("token", token);
-
+       setToken(token);
       // Navigate only after successful login
       navigate("/dashboard");
 

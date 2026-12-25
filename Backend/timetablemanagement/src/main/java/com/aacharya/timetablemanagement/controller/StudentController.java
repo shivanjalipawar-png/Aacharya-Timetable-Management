@@ -1,10 +1,10 @@
-
 package com.aacharya.timetablemanagement.controller;
 
 import com.aacharya.timetablemanagement.dto.StudentRequestDTO;
 import com.aacharya.timetablemanagement.dto.StudentResponseDTO;
 import com.aacharya.timetablemanagement.dto.StudentUpdateRequestDTO;
 import com.aacharya.timetablemanagement.service.StudentService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import jakarta.validation.Valid;
 
@@ -14,8 +14,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
 @RestController
 @RequestMapping("/api/students")
+@SecurityRequirement(name = "bearerAuth")
+
 public class StudentController {
 
     private final StudentService studentService;
@@ -65,7 +68,6 @@ public class StudentController {
 
         return ResponseEntity.ok(updatedStudent);
     }
-
 
     // Delete student by ID (Admin only)
     @DeleteMapping("/{studentId}")

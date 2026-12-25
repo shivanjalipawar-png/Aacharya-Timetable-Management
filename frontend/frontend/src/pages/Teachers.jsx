@@ -83,7 +83,7 @@ function Teachers() {
       name: teacher.teacherName,
       subject: teacher.specialization,
       batches: teacher.batchName ? [teacher.batchName] : [],
-      batchId: teacher.batchId,
+      batchId: teacher.batchId ?? "",
       email: teacher.email,
       phone: teacher.phone,
       qualification: teacher.qualification,
@@ -102,7 +102,7 @@ function Teachers() {
         setLoading(true);
         setMessage("");
 
-        const response = await apiRequest("/teachers");
+        const response = await apiRequest("/api/teachers");
 
         setTeachers(formatTeachers(response));
       } catch (error) {
@@ -125,7 +125,7 @@ function Teachers() {
       try {
         setBatchLoading(true);
 
-        const response = await apiRequest("/batches");
+        const response = await apiRequest("/api/batches");
 
         if (!Array.isArray(response)) {
           throw new Error("Invalid batch response from server.");
@@ -282,12 +282,12 @@ function Teachers() {
         freeSlot: newFaculty.freeSlot.trim(),
       };
 
-      await apiRequest("/teachers", {
+      await apiRequest("/api/teachers", {
         method: "POST",
         body: JSON.stringify(teacherData),
       });
 
-      const response = await apiRequest("/teachers");
+      const response = await apiRequest("/api/teachers");
 
       setTeachers(formatTeachers(response));
 
@@ -365,12 +365,12 @@ function Teachers() {
             : editingFaculty.freeSlot.trim(),
       };
 
-      await apiRequest(`/teachers/${editingFaculty.id}`, {
+      await apiRequest(`/api/teachers/${editingFaculty.id}`, {
         method: "PUT",
         body: JSON.stringify(teacherData),
       });
 
-      const response = await apiRequest("/teachers");
+      const response = await apiRequest("/api/teachers");
 
       setTeachers(formatTeachers(response));
 
@@ -396,15 +396,14 @@ function Teachers() {
     try {
       setMessage("");
 
-      await apiRequest(`/teachers/${teacher.id}`, {
+      await apiRequest(`/api/teachers/${teacher.id}`, {
         method: "DELETE",
       });
 
-      const response = await apiRequest("/teachers");
+      const response = await apiRequest("/api/teachers");
 
       setTeachers(formatTeachers(response));
 
-      // SUCCESS MESSAGE
       setMessage(`${teacher.name} deleted successfully.`);
     } catch (error) {
       console.error("Error deleting faculty:", error);
@@ -419,6 +418,7 @@ function Teachers() {
   return (
     <>
       <main className="teachers-main">
+
         {/* HEADER */}
 
         <div className="teachers-header">
@@ -462,6 +462,7 @@ function Teachers() {
         {/* SUMMARY CARDS */}
 
         <div className="teacher-summary">
+
           <div className="teacher-summary-card">
             <Users size={22} />
 
@@ -495,11 +496,13 @@ function Teachers() {
               </strong>
             </div>
           </div>
+
         </div>
 
         {/* SEARCH AND FILTER */}
 
         <div className="teacher-controls">
+
           <div className="teacher-search">
             <Search size={18} />
 
@@ -527,12 +530,15 @@ function Teachers() {
               </option>
             ))}
           </select>
+
         </div>
 
         {/* FACULTY TABLE */}
 
         <div className="teacher-table-container">
+
           <table className="teacher-table">
+
             <thead>
               <tr>
                 <th>Faculty</th>
@@ -546,12 +552,15 @@ function Teachers() {
             </thead>
 
             <tbody>
+
               {filteredTeachers.map((teacher) => (
                 <tr key={teacher.id}>
+
                   {/* FACULTY */}
 
                   <td>
                     <div className="faculty-name-cell">
+
                       <div className="faculty-avatar">
                         {(teacher.name || "")
                           .split(" ")
@@ -564,6 +573,7 @@ function Teachers() {
                         <strong>{teacher.name}</strong>
                         <span>{teacher.id}</span>
                       </div>
+
                     </div>
                   </td>
 
@@ -630,6 +640,7 @@ function Teachers() {
 
                   <td>
                     <div className="teacher-actions">
+
                       <button
                         type="button"
                         className="teacher-edit-btn"
@@ -645,11 +656,15 @@ function Teachers() {
                       >
                         Delete
                       </button>
+
                     </div>
                   </td>
+
                 </tr>
               ))}
+
             </tbody>
+
           </table>
 
           {!loading &&
@@ -659,7 +674,9 @@ function Teachers() {
                 No faculty found matching your search.
               </div>
             )}
+
         </div>
+
       </main>
 
       {/* ======================================
@@ -667,17 +684,21 @@ function Teachers() {
       ====================================== */}
 
       {showModal && (
+
         <div
           className="modal-overlay"
           onClick={() => setShowModal(false)}
         >
+
           <div
             className="faculty-modal"
             onClick={(event) => event.stopPropagation()}
           >
+
             {/* HEADER */}
 
             <div className="modal-header">
+
               <div>
                 <h2>Add Faculty</h2>
                 <p>Create a new faculty profile.</p>
@@ -690,11 +711,13 @@ function Teachers() {
               >
                 <X size={20} />
               </button>
+
             </div>
 
             {/* FORM */}
 
             <form onSubmit={handleAddFaculty}>
+
               <div className="form-group">
                 <label>Teacher Name</label>
 
@@ -808,6 +831,7 @@ function Teachers() {
                       {batch.batchName}
                     </option>
                   ))}
+
                 </select>
               </div>
 
@@ -850,6 +874,7 @@ function Teachers() {
               {/* ACTIONS */}
 
               <div className="modal-actions">
+
                 <button
                   type="button"
                   className="cancel-btn"
@@ -864,9 +889,13 @@ function Teachers() {
                 >
                   Add Faculty
                 </button>
+
               </div>
+
             </form>
+
           </div>
+
         </div>
       )}
 
@@ -875,6 +904,7 @@ function Teachers() {
       ====================================== */}
 
       {showEditModal && editingFaculty && (
+
         <div
           className="modal-overlay"
           onClick={() => {
@@ -882,13 +912,16 @@ function Teachers() {
             setEditingFaculty(null);
           }}
         >
+
           <div
             className="faculty-modal"
             onClick={(event) => event.stopPropagation()}
           >
+
             {/* HEADER */}
 
             <div className="modal-header">
+
               <div>
                 <h2>Edit Faculty</h2>
                 <p>Update faculty profile information.</p>
@@ -904,11 +937,13 @@ function Teachers() {
               >
                 <X size={20} />
               </button>
+
             </div>
 
             {/* FORM */}
 
             <form onSubmit={handleEditFaculty}>
+
               <div className="form-group">
                 <label>Teacher Name</label>
 
@@ -1013,6 +1048,7 @@ function Teachers() {
                       {batch.batchName}
                     </option>
                   ))}
+
                 </select>
               </div>
 
@@ -1059,6 +1095,7 @@ function Teachers() {
               {/* ACTIONS */}
 
               <div className="modal-actions">
+
                 <button
                   type="button"
                   className="cancel-btn"
@@ -1076,9 +1113,13 @@ function Teachers() {
                 >
                   Update Faculty
                 </button>
+
               </div>
+
             </form>
+
           </div>
+
         </div>
       )}
 
@@ -1087,17 +1128,21 @@ function Teachers() {
       ====================================== */}
 
       {selectedFaculty && (
+
         <div
           className="availability-modal-overlay"
           onClick={() => setSelectedFaculty(null)}
         >
+
           <div
             className="availability-modal"
             onClick={(event) => event.stopPropagation()}
           >
+
             {/* HEADER */}
 
             <div className="availability-modal-header">
+
               <div>
                 <h2>Faculty Availability</h2>
 
@@ -1119,6 +1164,7 @@ function Teachers() {
               >
                 <X size={20} />
               </button>
+
             </div>
 
             {/* LEGEND */}
@@ -1132,16 +1178,21 @@ function Teachers() {
             {/* WEEKLY AVAILABILITY */}
 
             <div className="availability-days">
+
               {getFacultySchedule(selectedFaculty.name).map(
                 (daySchedule) => (
+
                   <div
                     className="availability-day"
                     key={daySchedule.day}
                   >
+
                     <h3>{daySchedule.day}</h3>
 
                     <div className="availability-slots">
+
                       {daySchedule.slots.map((slot) => {
+
                         const markedForDoubts = isDoubtSession(
                           selectedFaculty.name,
                           daySchedule.day,
@@ -1159,6 +1210,7 @@ function Teachers() {
                                   : "availability-slot free-slot"
                             }
                           >
+
                             {/* TIME */}
 
                             <strong>{slot.time}</strong>
@@ -1214,17 +1266,23 @@ function Teachers() {
                                 </button>
                               </>
                             )}
+
                           </div>
                         );
                       })}
+
                     </div>
                   </div>
                 )
               )}
+
             </div>
+
           </div>
+
         </div>
       )}
+
     </>
   );
 }

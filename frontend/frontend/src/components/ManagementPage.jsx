@@ -46,9 +46,9 @@ function ManagementPage({ section }) {
     const fetchStudentData = async () => {
       try {
         const [students, batches] = await Promise.all([
-          apiRequest("/api/students"),
-          apiRequest("/batches"),
-        ]);
+  apiRequest("/api/students"),
+  apiRequest("/api/batches"),
+]);
 
         setRecords(students);
         setBatchOptions(batches);

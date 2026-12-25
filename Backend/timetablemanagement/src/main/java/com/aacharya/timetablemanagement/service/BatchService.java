@@ -27,7 +27,7 @@ public class BatchService {
 
     public BatchResponseDTO saveBatch(BatchRequestDTO requestDTO) {
 
-         Batch batch=new Batch();
+        Batch batch=new Batch();
         batch.setBatchName(requestDTO.getBatchName());
         batch.setCourse(requestDTO.getCourse());
 

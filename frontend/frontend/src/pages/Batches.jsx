@@ -7,6 +7,8 @@ import {
   BookOpen,
   X,
   GraduationCap,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
 import { apiRequest } from "../utils/api";
@@ -15,17 +17,15 @@ import "../styles/Batches.css";
 function Batches() {
   const [searchTerm, setSearchTerm] = useState("");
   const [courseFilter, setCourseFilter] = useState("All");
-  const [showModal, setShowModal] = useState(false);
 
-  // Backend batch data
+  const [showModal, setShowModal] = useState(false);
+  const [editingBatch, setEditingBatch] = useState(null);
+
   const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  // Total student count from backend
   const [studentCount, setStudentCount] = useState(null);
 
-  // Add batch form state
   const [newBatch, setNewBatch] = useState({
     name: "",
     course: "JEE",
@@ -33,65 +33,99 @@ function Batches() {
     room: "",
   });
 
-  // Fetch batches and student count when page loads
+  // Fetch Batches and Student Count
   useEffect(() => {
-    const fetchDashboardData = async () => {
-
-      // Fetch batches
+    const fetchData = async () => {
       try {
-        const data = await apiRequest("/batches");
-        setBatches(data);
+        setLoading(true);
+        setError("");
+
+        const [batchData, countData] = await Promise.all([
+          apiRequest("/api/batches"),
+          apiRequest("/api/users/students/count"),
+        ]);
+
+        setBatches(batchData || []);
+        setStudentCount(countData);
       } catch (err) {
         setError(err.message || "Failed to load batches");
       } finally {
         setLoading(false);
       }
-
-      // Fetch total student count
-      try {
-        const count = await apiRequest("/api/users/students/count");
-        setStudentCount(count);
-      } catch (err) {
-        console.error("Failed to load student count:", err);
-      }
     };
 
-    fetchDashboardData();
+    fetchData();
   }, []);
 
-  // Get available course names from backend data
-  const availableCourses = [
+  // Course Filter Options
+  const courses = [
+    "All",
     ...new Set(
       batches
         .map((batch) => batch.course)
-        .filter((course) => course && course.trim() !== "")
+        .filter(Boolean)
     ),
   ];
 
-  // Search and filter batches
+  // Search and Filter Batches
   const filteredBatches = batches.filter((batch) => {
-    const batchName = batch.batchName || "";
-    const batchId = String(batch.batchId);
-
     const matchesSearch =
-      batchName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      batchId.includes(searchTerm);
+      batch.batchName
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      String(batch.batchId).includes(searchTerm);
 
     const matchesCourse =
-      courseFilter === "All" || batch.course === courseFilter;
+      courseFilter === "All" ||
+      batch.course === courseFilter;
 
     return matchesSearch && matchesCourse;
   });
 
-  // Count batches with a non-empty course
-  const totalCourses = availableCourses.length;
+  // Reset Form
+  const resetForm = () => {
+    setNewBatch({
+      name: "",
+      course: "JEE",
+      students: "",
+      room: "",
+    });
+
+    setEditingBatch(null);
+  };
+
+  // Open Add Modal
+  const openAddModal = () => {
+    resetForm();
+    setShowModal(true);
+  };
+
+  // Open Edit Modal
+  const openEditModal = (batch) => {
+    setEditingBatch(batch);
+
+    setNewBatch({
+      name: batch.batchName || "",
+      course: batch.course || "JEE",
+      students: "",
+      room: "",
+    });
+
+    setShowModal(true);
+  };
+
+  // Close Modal
+  const closeModal = () => {
+    setShowModal(false);
+    resetForm();
+  };
 
   // Add Batch
   const handleAddBatch = async (event) => {
     event.preventDefault();
 
     try {
-      const createdBatch = await apiRequest("/batches", {
+      const createdBatch = await apiRequest("/api/batches", {
         method: "POST",
         body: JSON.stringify({
           batchName: newBatch.name,
@@ -99,19 +133,12 @@ function Batches() {
         }),
       });
 
-      // Add newly created batch to displayed list
-      setBatches((previous) => [...previous, createdBatch]);
+      setBatches((previous) => [
+        ...previous,
+        createdBatch,
+      ]);
 
-      // Reset the form
-      setNewBatch({
-        name: "",
-        course: "JEE",
-        students: "",
-        room: "",
-      });
-
-      // Close the modal
-      setShowModal(false);
+      closeModal();
 
       alert("Batch created successfully!");
     } catch (err) {
@@ -119,193 +146,292 @@ function Batches() {
     }
   };
 
+  // Edit Batch
+  const handleEditBatch = async (event) => {
+    event.preventDefault();
+
+    try {
+      const updatedBatch = await apiRequest(
+        `/api/batches/${editingBatch.batchId}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            batchName: newBatch.name,
+            course: newBatch.course,
+          }),
+        }
+      );
+
+      setBatches((previous) =>
+        previous.map((batch) =>
+          batch.batchId === editingBatch.batchId
+            ? updatedBatch
+            : batch
+        )
+      );
+
+      closeModal();
+
+      alert("Batch updated successfully!");
+    } catch (err) {
+      alert(err.message || "Failed to update batch");
+    }
+  };
+
+  // Delete Batch
+  const handleDeleteBatch = async (batch) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${batch.batchName}?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await apiRequest(`/api/batches/${batch.batchId}`, {
+        method: "DELETE",
+      });
+
+      setBatches((previous) =>
+        previous.filter(
+          (item) => item.batchId !== batch.batchId
+        )
+      );
+
+      alert("Batch deleted successfully!");
+    } catch (err) {
+      alert(err.message || "Failed to delete batch");
+    }
+  };
+
   return (
-    <>
-      <main className="batches-main">
+    <div className="batches-page">
 
-        {/* Page Header */}
-        <div className="batches-header">
-          <div>
-            <h1>Batch Management</h1>
-            <p>
-              Manage academic batches, subjects, students
-              and classroom allocation.
-            </p>
-          </div>
-
-          <button
-            className="add-batch-btn"
-            onClick={() => setShowModal(true)}
-          >
-            <Plus size={18} />
-            Add Batch
-          </button>
+      {/* Page Header */}
+      <div className="page-header">
+        <div>
+          <h1>Batch Management</h1>
+          <p>Manage academy batches and courses</p>
         </div>
 
-        {/* Summary Cards */}
-        <div className="batch-summary">
-
-          <div className="batch-summary-card">
-            <GraduationCap size={22} />
-
-            <div>
-              <span>Total Batches</span>
-              <strong>{batches.length}</strong>
-            </div>
-          </div>
-
-          <div className="batch-summary-card">
-            <Users size={22} />
-
-            <div>
-              <span>Student Count</span>
-              <strong>
-                {studentCount !== null ? studentCount : "—"}
-              </strong>
-            </div>
-          </div>
-
-          <div className="batch-summary-card">
-            <BookOpen size={22} />
-
-            <div>
-              <span>Course Types</span>
-              <strong>{totalCourses}</strong>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Search and Course Filter */}
-        <div className="batch-controls">
-
-          <div className="batch-search">
-            <Search size={18} />
-
-            <input
-              type="text"
-              placeholder="Search batches..."
-              value={searchTerm}
-              onChange={(event) =>
-                setSearchTerm(event.target.value)
-              }
-            />
-          </div>
-
-          <select
-            value={courseFilter}
-            onChange={(event) =>
-              setCourseFilter(event.target.value)
-            }
-          >
-            <option value="All">All Courses</option>
-
-            {availableCourses.map((course) => (
-              <option key={course} value={course}>
-                {course}
-              </option>
-            ))}
-          </select>
-
-        </div>
-
-        {/* Batch Table */}
-        <div className="batch-table-container">
-
-          <table className="batch-table">
-
-            <thead>
-              <tr>
-                <th>Batch</th>
-                <th>Course</th>
-              </tr>
-            </thead>
-
-            <tbody>
-
-              {loading ? (
-                <tr>
-                  <td colSpan="2">Loading batches...</td>
-                </tr>
-              ) : error ? (
-                <tr>
-                  <td colSpan="2">{error}</td>
-                </tr>
-              ) : (
-                filteredBatches.map((batch) => (
-                  <tr key={batch.batchId}>
-
-                    <td>
-                      <div className="batch-name-cell">
-
-                        <div className="batch-avatar">
-                          {batch.course || "Batch"}
-                        </div>
-
-                        <div>
-                          <strong>{batch.batchName}</strong>
-                          <span>{batch.batchId}</span>
-                        </div>
-
-                      </div>
-                    </td>
-
-                    <td>
-                      <span className="course-badge">
-                        {batch.course?.trim() || "Not Assigned"}
-                      </span>
-                    </td>
-
-                  </tr>
-                ))
-              )}
-
-            </tbody>
-
-          </table>
-
-          {!loading && !error && filteredBatches.length === 0 && (
-            <div className="no-batches">
-              No batches found matching your search.
-            </div>
-          )}
-
-        </div>
-
-      </main>
-
-      {/* Add Batch Modal */}
-      {showModal && (
-        <div
-          className="batch-modal-overlay"
-          onClick={() => setShowModal(false)}
+        <button
+          className="add-batch-btn"
+          onClick={openAddModal}
         >
+          <Plus size={18} />
+          Add Batch
+        </button>
+      </div>
 
-          <div
-            className="batch-modal"
-            onClick={(event) => event.stopPropagation()}
-          >
+      {/* Statistics */}
+      <div className="batch-stats">
 
-            <div className="batch-modal-header">
+        <div className="batch-stat-card">
+          <div className="batch-stat-icon">
+            <BookOpen size={22} />
+          </div>
 
+          <div>
+            <h3>{batches.length}</h3>
+            <p>Total Batches</p>
+          </div>
+        </div>
+
+        <div className="batch-stat-card">
+          <div className="batch-stat-icon">
+            <Users size={22} />
+          </div>
+
+          <div>
+            <h3>
+              {studentCount !== null
+                ? studentCount
+                : "—"}
+            </h3>
+            <p>Total Students</p>
+          </div>
+        </div>
+
+        <div className="batch-stat-card">
+          <div className="batch-stat-icon">
+            <GraduationCap size={22} />
+          </div>
+
+          <div>
+            <h3>{courses.length - 1}</h3>
+            <p>Courses</p>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Search and Filter */}
+      <div className="batch-controls">
+
+        <div className="batch-search">
+          <Search size={18} />
+
+          <input
+            type="text"
+            placeholder="Search batches..."
+            value={searchTerm}
+            onChange={(event) =>
+              setSearchTerm(event.target.value)
+            }
+          />
+        </div>
+
+        <select
+          value={courseFilter}
+          onChange={(event) =>
+            setCourseFilter(event.target.value)
+          }
+        >
+          {courses.map((course) => (
+            <option key={course} value={course}>
+              {course === "All"
+                ? "All Courses"
+                : course}
+            </option>
+          ))}
+        </select>
+
+      </div>
+
+      {/* Batches Table */}
+      <div className="batch-table-container">
+
+        <table className="batch-table">
+
+          <thead>
+            <tr>
+              <th>Batch</th>
+              <th>Course</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            {loading ? (
+              <tr>
+                <td colSpan="3" className="table-message">
+                  Loading batches...
+                </td>
+              </tr>
+            ) : error ? (
+              <tr>
+                <td colSpan="3" className="table-message">
+                  {error}
+                </td>
+              </tr>
+            ) : filteredBatches.length === 0 ? (
+              <tr>
+                <td colSpan="3" className="table-message">
+                  No batches found.
+                </td>
+              </tr>
+            ) : (
+              filteredBatches.map((batch) => (
+                <tr key={batch.batchId}>
+
+                  {/* Batch Name */}
+                  <td>
+                    <div className="batch-name-cell">
+                      <div className="batch-avatar">
+                        <GraduationCap size={20} />
+                      </div>
+
+                      <div>
+                        <strong>{batch.batchName}</strong>
+                        <span>
+                          Batch ID: {batch.batchId}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Course */}
+                  <td>
+                    <span className="course-badge">
+                      {batch.course?.trim() || "Not Assigned"}
+                    </span>
+                  </td>
+
+                  {/* Actions */}
+                  <td>
+                    <div className="batch-actions">
+
+                      <button
+                        type="button"
+                        className="batch-edit-btn"
+                        title="Edit Batch"
+                        onClick={() => openEditModal(batch)}
+                      >
+                        <Pencil size={14} />
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="batch-delete-btn"
+                        title="Delete Batch"
+                        onClick={() => handleDeleteBatch(batch)}
+                      >
+                        <Trash2 size={14} />
+                        Delete
+                      </button>
+
+                    </div>
+                  </td>
+
+                </tr>
+              ))
+            )}
+
+          </tbody>
+        </table>
+
+      </div>
+
+      {/* Add / Edit Batch Modal */}
+      {showModal && (
+        <div className="modal-overlay">
+
+          <div className="batch-modal">
+
+            <div className="modal-header">
               <div>
-                <h2>Add Batch</h2>
-                <p>Create a new academic batch.</p>
+                <h2>
+                  {editingBatch
+                    ? "Edit Batch"
+                    : "Add New Batch"}
+                </h2>
+
+                <p>
+                  {editingBatch
+                    ? "Update batch details"
+                    : "Enter the details to create a new batch"}
+                </p>
               </div>
 
               <button
                 type="button"
-                className="batch-modal-close"
-                onClick={() => setShowModal(false)}
+                className="modal-close-btn"
+                onClick={closeModal}
               >
                 <X size={20} />
               </button>
-
             </div>
 
-            <form onSubmit={handleAddBatch}>
+            <form
+              onSubmit={
+                editingBatch
+                  ? handleEditBatch
+                  : handleAddBatch
+              }
+            >
 
-              <div className="batch-form-group">
+              <div className="form-group">
                 <label>Batch Name</label>
 
                 <input
@@ -322,12 +448,10 @@ function Batches() {
                 />
               </div>
 
-              <div className="batch-form-group">
+              <div className="form-group">
                 <label>Course</label>
 
-                <input
-                  type="text"
-                  placeholder="Enter course name"
+                <select
                   value={newBatch.course}
                   onChange={(event) =>
                     setNewBatch({
@@ -335,24 +459,33 @@ function Batches() {
                       course: event.target.value,
                     })
                   }
-                />
+                  required
+                >
+                  <option value="JEE">JEE</option>
+                  <option value="NEET">NEET</option>
+                  <option value="CET">CET</option>
+                  <option value="Foundations">Foundations</option>
+                  <option value="Other">Other</option>
+                </select>
               </div>
 
-              <div className="batch-modal-actions">
+              <div className="modal-actions">
 
                 <button
                   type="button"
-                  className="batch-cancel-btn"
-                  onClick={() => setShowModal(false)}
+                  className="cancel-btn"
+                  onClick={closeModal}
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="save-batch-btn"
+                  className="save-btn"
                 >
-                  Add Batch
+                  {editingBatch
+                    ? "Update Batch"
+                    : "Add Batch"}
                 </button>
 
               </div>
@@ -360,11 +493,10 @@ function Batches() {
             </form>
 
           </div>
-
         </div>
       )}
 
-    </>
+    </div>
   );
 }
 
